@@ -1,1 +1,1 @@
-{"compilerOptions":{"target":"ESNext","module":"ESNext","moduleResolution":"bundler","lib":["ESNext","DOM","DOM.Iterable"],"strict":true,"noEmit":true,"skipLibCheck":true,"types":["bun"]},"include":["src","server.ts"]}
+{"compilerOptions":{"target":"ESNext","module":"ESNext","moduleResolution":"bundler","lib":["ESNext","DOM","DOM.Iterable"],"strict":true,"noEmit":true,"skipLibCheck":true,"types":["bun"]},"include":["v1/src","v2/src","server.ts"]}

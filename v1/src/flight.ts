@@ -117,7 +117,7 @@ export class Flight implements Mode {
     });
     yield () => { const n = nodes.filter(f => !f.dead).length; this.objective = `Shatter the amber power nodes: ${n} left`; rage = (nodes.length - n) / nodes.length * 0.8; return n === 0; };
     H.shield = false; rage = 1.1; this.objective = "Finish it: aim for the head"; this.c.engine.flash = 0.3; this.c.audio.play("pulse"); hud.radio("brannock", "Its armour's cold. Put everything you've got into that ugly face!");
-    this.spawn("dart", 3); yield () => H.dead; dying = 0.01; for (const f of this.alive()) this.kill(f); this.bossName = ""; this.objective = "Port Meridian is safe"; this.c.audio.play("bigboom"); hud.radio("umbra", "No, no! My beautiful coil!"); yield 4; hud.radio("pim", "Halcyon to the city: sleep tight. We're on watch."); yield 3.5; this.done = "win";
+    this.spawn("dart", 3); yield () => H.dead; dying = 0.01; for (const f of this.alive()) this.kill(f); this.bossName = ""; this.objective = "Port Meridian is safe"; this.c.audio.play("bigboom"); hud.radio("umbra", "No, no! My beautiful coil!"); yield 4; hud.radio("pim", "Talon and Wrecker to the city: sleep tight. We're on watch."); yield 3.5; this.done = "win";
   }
 
   private *convoy(): Generator<(() => boolean) | number> {

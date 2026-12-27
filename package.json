@@ -1,12 +1,12 @@
 {
-  "name": "halcyon",
+  "name": "talon-and-wrecker",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "bun --hot server.ts",
     "start": "NODE_ENV=production bun server.ts",
-    "build": "bun build ./index.html --outdir dist --minify",
+    "build": "bun build ./index.html ./v1/index.html ./v2/index.html --outdir dist --minify",
     "check": "tsc --noEmit"
   },
   "dependencies": {

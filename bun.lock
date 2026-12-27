@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "halcyon",
+      "name": "talon-and-wrecker",
       "dependencies": {
         "three": "^0.188.0",
       },

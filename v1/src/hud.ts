@@ -2,7 +2,7 @@ import { clamp } from "./engine";
 import { MISSIONS, type Who } from "./shared";
 type G = CanvasRenderingContext2D;
 const F = `"Avenir Next Condensed","Bahnschrift","Arial Narrow",sans-serif`;
-export const NAMES: Record<Who, string> = { pim: "PIM", brannock: "BRANNOCK", umbra: "REGENT UMBRA" }; void MISSIONS;
+export const NAMES: Record<Who, string> = { pim: "TALON", brannock: "WRECKER", umbra: "REGENT UMBRA" }; void MISSIONS;
 
 export class Hud {
   hitT = 0; portraits: Record<string, string> = {}; onRadio = () => {}; private q: [Who, string][] = []; private rt = 0; private pops: { a: string; b: string; t: number }[] = []; private ban = ""; private banT = 0;

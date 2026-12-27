@@ -1,1 +1,1 @@
-{"version":"0.0.1","configurations":[{"name":"halcyon","runtimeExecutable":"bun","runtimeArgs":["server.ts"],"port":3000}]}
+{"version":"0.0.1","configurations":[{"name":"talon-and-wrecker","runtimeExecutable":"bun","runtimeArgs":["server.ts"],"port":3000}]}

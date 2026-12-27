@@ -10,7 +10,7 @@ export type MissionId = "firstlight" | "rooftop" | "northern" | "thunderhead" | 
 export interface Mission { id: MissionId; name: string; kind: "JET BATTLE" | "ON FOOT"; place: string; brief: [Who, string][]; goal: string; par: number }
 export const MISSIONS: Mission[] = [
   { id: "firstlight", name: "First Light", kind: "JET BATTLE", place: "Port Meridian · sunset", par: 10000, goal: "Shoot down three waves of raider drones.",
-    brief: [["pim", "Drones over the harbour, and the city guard is still finding its boots. Halcyon is fuelled."], ["brannock", "Kid, bring my ship back with the paint on it this time."], ["umbra", "Two mechanics in a homemade jet. How charming. Darts, remove them."]] },
+    brief: [["pim", "Drones over the harbour, and the city guard is still finding its boots. The jet is fuelled."], ["brannock", "Kid, bring my ship back with the paint on it this time."], ["umbra", "Two mechanics in a homemade jet. How charming. Darts, remove them."]] },
   { id: "rooftop", name: "Rooftop Siege", kind: "ON FOOT", place: "Beacon Tower · night rain", par: 5000, goal: "Protect the relay beacon through four assaults.",
     brief: [["brannock", "That relay runs every siren in the city. They cut it, nobody hears the next raid coming."], ["pim", "So we stand on a wet roof and argue with robots. Best job in the world."]] },
   { id: "northern", name: "Northern Lights", kind: "JET BATTLE", place: "The Pale Reach · polar night", par: 20000, goal: "Escort three mercy airships. At least one must survive.",

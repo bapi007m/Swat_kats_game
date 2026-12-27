@@ -119,7 +119,7 @@ export function makeNode() { return new Kit().add(glow(0xffb030, 3), new THREE.I
 
 export interface Rig { root: THREE.Group; torso: THREE.Group; legs: THREE.Group[]; arms: THREE.Group[]; tail?: THREE.Group; muzzle: THREE.Object3D; head: THREE.Group }
 
-/** Pim (red panda pilot) and Brannock (badger gunner). Facing -z, feet at y = 0. */
+/** Talon (red panda pilot) and Wrecker (badger gunner). Facing -z, feet at y = 0. */
 export function makeHero(who: "pim" | "brannock"): Rig {
   const pim = who === "pim", B = pim ? 1 : 1.28;
   const fur = std(pim ? 0xb4481c : 0x6d7078, 0, 0.85), pale = std(0xf3e8d8, 0, 0.85), dk = std(pim ? 0x3a1a12 : 0x24262b, 0, 0.8);
@@ -142,7 +142,7 @@ export function makeHero(who: "pim" | "brannock"): Rig {
     const a = k.build(); a.position.set(s * 0.52 * B, 1.68, 0); a.rotation.y = s * (pim ? 0.22 : 0.4); torso.add(a); return a;
   });
   muzzle.position.set(0, 1.7, -1.5); torso.add(muzzle);
-  const tk = new Kit(); // ringed tail for Pim, stub for Brannock
+  const tk = new Kit(); // ringed tail for Talon, stub for Wrecker
   if (pim) for (let i = 0; i < 7; i++) tk.add(i % 2 ? pale : fur, sph(0.2 + Math.sin(i / 6 * 3.1) * 0.08), [0, Math.sin(i * 0.35) * 0.35, 0.15 + i * 0.22]); else tk.add(fur, sph(0.2), [0, 0, 0.2]);
   const tail = tk.build(); tail.position.set(0, 0.98, 0.32 * B); root.add(tail);
   return { root, torso, legs, arms, tail, muzzle, head };

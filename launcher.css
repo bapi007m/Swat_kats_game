@@ -1,0 +1,13 @@
+:root{--ivory:#f1ead9;--ink:#07131b;--f:"Avenir Next Condensed","Bahnschrift","Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;align-items:center;color:var(--ivory);font-family:var(--f);background:linear-gradient(#0b1a33 0%,#2b2f5e 38%,#b9604f 70%,#f0a35f 80%,#0c2530 80.2%,#07131b 100%) fixed}
+main{width:min(1120px,100%);margin:auto;padding:40px 28px}
+h1{font-size:clamp(64px,12vw,150px);line-height:.85;font-style:italic;font-weight:800;letter-spacing:-.02em}
+.sub{font-size:clamp(20px,2.2vw,28px);color:#ffdcb8;margin:14px 0 34px}
+nav{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+a{display:flex;flex-direction:column;gap:10px;min-height:290px;padding:26px 28px;text-decoration:none;color:inherit;background:rgba(6,20,30,.88);border-top:5px solid #0b8f9a;transition:transform .16s,background .16s}
+a.v2{border-color:#ffb27a}a:hover,a:focus-visible{transform:translateY(-6px);background:#0b3440;outline:3px solid #6fe9f7;outline-offset:3px}
+small{font-size:17px;font-weight:600;color:#ffcf9f}strong{font-size:clamp(32px,3.7vw,48px);line-height:.98;font-weight:800;font-style:italic}
+span{font-size:19px;line-height:1.38;color:#dbe5e4}em{margin-top:auto;font-style:normal;font-weight:800;font-size:22px;color:#6fe9f7}.v2 em{color:#ffb27a}
+.note{margin-top:22px;font-size:17px;color:#cfdcdc}
+@media(max-width:760px){nav{grid-template-columns:1fr}a{min-height:220px}}@media(prefers-reduced-motion:reduce){a{transition:none}}
