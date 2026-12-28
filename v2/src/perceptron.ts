@@ -24,7 +24,7 @@ export function armour(color: number, metalness = 0.15, roughness = 0.55) {
   return m;
 }
 /** Exhaust plume with shock diamonds. */
-const plume = (core: boolean) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { p: { value: 0.4 }, t: { value: 0 } },
+export const plume = (core: boolean) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { p: { value: 0.4 }, t: { value: 0 } },
   vertexShader: "varying float z; varying vec3 n,v; void main(){ z=position.z; vec4 m=modelViewMatrix*vec4(position,1.); n=normalize(normalMatrix*normal); v=normalize(-m.xyz); gl_Position=projectionMatrix*m; }",
   fragmentShader: `varying float z; varying vec3 n,v; uniform float p,t; void main(){ float f=abs(dot(normalize(n),v)),a=pow(1.-z,${core ? "1.3" : "2."}); a*=.74+.26*sin(z*${core ? "24." : "14."}-t*9.); vec3 c=mix(vec3(.03,.22,1.),vec3(.3,.9,1.6),pow(1.-z,3.)); gl_FragColor=vec4(c*a*(.25+.75*f)*(.4+p*.7)*${core ? "1.1" : ".55"},1.); }` });
 
@@ -54,10 +54,10 @@ export function crest(g: CanvasRenderingContext2D) {
   g.font = "700 0.95px 'Hiragino Mincho ProN','Yu Mincho','Noto Serif CJK JP','MS Mincho',serif"; g.textBaseline = "middle"; g.fillText("竜", 1.95, 1.6);
 }
 
-/** Perceptron: three jet engines in line at the tail, twin side turbines, four fold-out space engines, splayed fins and a two-seat bubble canopy. Faces -z. */
+/** Perceptron: three jet engines in line at the tail, twin raked side intakes, four fold-out space engines, curved swept fins and a two-seat bubble canopy. Faces -z. */
 export class Perceptron {
   obj = new THREE.Group(); heat = 0; private heads: THREE.Object3D[] = []; recoil = [0, 0];
-  private flames: { m: THREE.Mesh; k: number }[] = []; private lifts: { m: THREE.Mesh; k: number }[] = []; private fans: THREE.Group[] = []; private flaps: THREE.Group[] = []; private tails: THREE.Group[] = []; private brakes: THREE.Group[] = []; private legs: THREE.Group[] = []; private guns: THREE.Group[] = []; private pods: { g: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; f: THREE.Mesh[] }[] = [];
+  private flames: { m: THREE.Mesh; k: number }[] = []; private lifts: { m: THREE.Mesh; k: number }[] = []; private flaps: THREE.Group[] = []; private tails: THREE.Group[] = []; private brakes: THREE.Group[] = []; private legs: THREE.Group[] = []; private guns: THREE.Group[] = []; private pods: { g: THREE.Object3D; from: THREE.Vector3; to: THREE.Vector3; f: THREE.Mesh[] }[] = [];
   private jetMat = new THREE.ShaderMaterial({ uniforms: { p: { value: 0.3 }, t: { value: 0 } }, vertexShader: "varying vec2 q; void main(){ q=position.xy/.88; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
     fragmentShader: "varying vec2 q; uniform float p,t; void main(){ float r=length(q),a=atan(q.y,q.x),v=.62+.38*smoothstep(-.2,.5,sin(a*16.)); vec3 c=vec3(.01,.1,.55)*mix(v,1.,smoothstep(.55,.2,r))*(1.2+p); c+=vec3(.1,.55,1.9)*exp(-r*r*7.)*(1.+p*1.4)*(.95+.05*sin(t*40.)); c+=vec3(1.4,1.7,2.)*exp(-r*r*38.)*(.7+p*1.6); c+=vec3(.05,.4,1.4)*smoothstep(.06,.0,abs(r-.72)); c*=1.-.6*smoothstep(.86,1.,r); gl_FragColor=vec4(c,1.); }" }); private gunMat = std(0x6a6f78, 0.9, 0.3, { emissive: 0xff4a10, emissiveIntensity: 0 }); private power = 0.3; private air = 0; private sx = 0; private sy = 0; private t = 0;
 
@@ -87,20 +87,28 @@ export class Perceptron {
     both(b, grey, at(flat(plate([[0.8, -8.2], [2.3, -6.7], [2.75, -4.6], [1.2, -4.4]], 0.2)), [0, -0.55, 0])); both(b, gold, at(box(0.1, 0.16, 2.1), [2.62, -0.56, -5.66], [0, 0.21, 0])); for (let i = 0; i < 3; i++) both(b, dark, at(box(0.7, 0.08, 0.2), [1.85, -0.42, -6.5 + i * 0.5], [0, 0.3, 0])); both(b, red, at(flat(plate([[1.3, -4.5], [2.75, -4.6], [2.5, -3.5], [1.6, -3.3]], 0.16)), [0, -0.62, 0]));
     put(b.build());
 
-    // ---- one turbine each side: gold lip, glowing fan, banded armour
+    // ---- one engine each side, fed by a raked scoop: red lid, gold lip and gold guide vanes
+    const goldIn = armour(0xe0a21a, 0.35, 0.38); goldIn.side = THREE.DoubleSide; const redIn = armour(0xc40d18, 0.08, 0.42); redIn.side = THREE.DoubleSide; const duct = std(0x07080a, 0.4, 0.8, { side: THREE.DoubleSide });
     for (const s of [1, -1]) {
       const n = new Kit(), R = (p: P2[], m: THREE.Material, q = 18) => n.add(m, flat(lathe(p, q)));
-      R([[1.5, -2.1], [1.56, -1.2], [1.58, 0]], coal); R([[1.62, 0], [1.62, 0.9], [1.58, 1]], black); R([[1.52, 0.94], [1.52, 1.9]], grey); R([[1.58, 1.84], [1.5, 3.2], [1.2, 4.6]], black); R([[1.2, 4.55], [0.95, 5.4], [0.3, 5.5]], coal);
-      n.add(gold, lathe([[1.22, -1.75], [1.26, -2.35], [1.4, -2.62], [1.58, -2.55], [1.7, -2.2], [1.7, -1.75], [1.6, -1.6]], 48)).add(std(0x0d1a2c, 0.5, 0.5, { side: THREE.DoubleSide }), lathe([[1.23, -2.3], [1.16, -0.9]], 40)).add(blue, tor(1.17, 0.035, 48), [0, 0, -1.3]).add(soft, new THREE.CircleGeometry(1.16, 36).rotateY(Math.PI), [0, 0, -0.9]);
-      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; n.add(i % 3 ? grey : gold, box(0.5, 0.1, 0.7), [Math.cos(a) * 1.62, Math.sin(a) * 1.62, 0.45], [0, 0, a + HP]); } n.add(blue, box(0.05, 0.12, 0.8), [s * 1.6, -0.25, 2.3]); const N = put(n.build(), s * 3.55, 0.1, -0.7);
-      const q = new Kit(); for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; q.add(blade, box(0.15, 0.86, 0.025), [Math.sin(a) * 0.7, Math.cos(a) * 0.7, 0], [0, 0.7, -a]); } q.add(core, sph(0.27, 18, 12), [0, 0, -0.06], [0, 0, 0], [1, 1, 0.8]).add(steel, tor(0.3, 0.05, 24)); const fan = q.build(); fan.position.z = -1.35; N.add(fan); this.fans.push(fan);
+      R([[1.6, -0.1], [1.62, 0.9], [1.58, 1]], black); R([[1.52, 0.94], [1.52, 1.9]], grey); R([[1.58, 1.84], [1.5, 3.2], [1.2, 4.6]], black); R([[1.2, 4.55], [0.95, 5.4], [0.3, 5.5]], coal);
+      // Eight-sided sections, top edge first. The mouth leans forward at the top.
+      const sect = (w: number, t: number, b: number, c: number, zt: number, zb: number) => ([[-w + c, t], [w - c, t], [w, t - c], [w, b + c], [w - c, b], [-w + c, b], [-w, b + c], [-w, t - c]] as P2[]).map(([x, y]) => new THREE.Vector3(x, y, zt + (zb - zt) * (t - y) / (t - b)));
+      const skin = (a: THREE.Vector3[], b: THREE.Vector3[], paint: (side: number) => THREE.Material) => { for (let i = 0; i < 8; i++) { const k = (i + 1) % 8, P = [a[i]!, a[k]!, b[k]!, a[i]!, b[k]!, b[i]!], N = new THREE.Vector3().crossVectors(P[1]!.clone().sub(P[0]!), P[2]!.clone().sub(P[0]!)), mid = a[i]!.clone().add(a[k]!).setZ(0); if (N.dot(mid) < 0) P.reverse(); const g = new THREE.BufferGeometry().setFromPoints(P); g.computeVertexNormals(); n.add(paint(i), g); } };
+      const lip = sect(1.5, 1.08, -1.12, 0.22, -3.75, -2.35), brow = sect(1.6, 1.24, -1.36, 0.3, -2.05, -1.25), waist = sect(1.62, 1.5, -1.5, 0.55, -0.5, -0.5), tail = sect(1.6, 1.58, -1.58, 0.92, 0.5, 0.5), rim = sect(1.4, 0.98, -1.03, 0.18, -3.68, -2.35), throat = sect(1.36, 1, -1.1, 0.2, -0.7, -0.7);
+      skin(lip, brow, i => i === 0 || i === 1 || i === 7 ? red : i >= 3 && i <= 5 ? gold : black); skin(brow, waist, i => i === 4 ? gold : i === 0 ? coal : black); skin(waist, tail, i => i === 0 || i === 4 ? black : coal); skin(lip, rim, i => i === 0 || i === 1 || i === 7 ? redIn : goldIn); skin(rim, throat, i => i >= 3 && i <= 5 ? goldIn : duct); n.add(duct, box(2.8, 2.2, 0.05), [0, -0.05, -0.75]);
+      // raised red panel set in a dark groove on the lid, a slit in the chin, louvres on the flank
+      const pad = (w: number, l: number, r: number, t: number) => flat(plate([[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([x, z, q]) => [0, 1, 2, 3, 4].map(i => { const a = (q! + i / 4) * HP; return [x! * (w - r) + Math.cos(a) * r, z! * (l - r) + Math.sin(a) * r] as P2; })), t)); n.add(dark, pad(0.98, 0.54, 0.24, 0.04), [0, 1.175, -2.82], [-0.094, 0, 0]).add(red, pad(0.88, 0.44, 0.18, 0.08), [0, 1.18, -2.82], [-0.094, 0, 0]).add(dark, box(0.7, 0.05, 0.12), [0, -1.27, -1.7], [0.2, 0, 0]); for (let i = 0; i < 4; i++) n.add(dark, box(0.06, 0.62, 0.08), [s * 1.53, 0.3, 2.05 + i * 0.26], [0.5, 0, 0]);
+      // guide vanes: curved gold blades from the lid down to the chin
+      for (const x of [-0.93, -0.31, 0.31, 0.93]) n.add(goldIn, plate([[1.02, -3.42], [0.5, -2.95], [-0.1, -2.6], [-0.65, -2.36], [-1.1, -2.22], [-1.1, -1.1], [1.02, -1.1]], 0.09), [x, 0, 0], [0, 0, HP]);
+      n.add(blue, box(0.05, 0.12, 0.8), [s * 1.6, -0.25, 2.3]); put(n.build(), s * 3.55, 0.1, -0.7);
     }
 
     // ---- drooped main wings: black, red-edged and red-tipped, with blue running lights
     for (const s of [1, -1]) {
       const w = new Kit(), side = (g: THREE.BufferGeometry) => s > 0 ? g : flip(g), lean = Math.atan2(4.6, 5.4), W = (m: THREE.Material, p: P2[], t: number, y = 0) => w.add(m, side(at(flat(plate(p, t)), [0, y, 0])));
-      W(black, [[0, -1.5], [5.4, 3.1], [6.2, 4.6], [4.2, 5], [0, 4.6]], 0.26); W(grey, [[0.1, -0.5], [1.9, 1.05], [1.9, 3.2], [0.1, 3.4]], 0.34); W(coal, [[2.1, 1.35], [3.9, 2.85], [3.7, 4.3], [2.1, 4.2]], 0.32);
-      W(red, [[0.2, -1.75], [4.2, 1.66], [4.2, 2.5], [0.2, -0.85]], 0.36); W(red, [[4.3, 1.8], [5.7, 2.95], [7, 5.3], [4.5, 4.6]], 0.34); W(red, [[0.6, 4.1], [4.4, 4.55], [4.4, 4.95], [0.6, 4.6]], 0.3);
+      W(black, [[0.45, -1.12], [5.4, 3.1], [6.2, 4.6], [4.2, 5], [0, 4.6], [0, -0.3], [0.45, -0.3]], 0.26); W(grey, [[0.1, -0.5], [1.9, 1.05], [1.9, 3.2], [0.1, 3.4]], 0.34); W(coal, [[2.1, 1.35], [3.9, 2.85], [3.7, 4.3], [2.1, 4.2]], 0.32);
+      W(red, [[0.58, -1.43], [4.2, 1.66], [4.2, 2.5], [0.58, -0.53]], 0.36); W(red, [[4.3, 1.8], [5.7, 2.95], [7, 5.3], [4.5, 4.6]], 0.34); W(red, [[0.6, 4.1], [4.4, 4.55], [4.4, 4.95], [0.6, 4.6]], 0.3);
       for (const [x, z, l] of [[1.5, -0.62, 1.2], [3.2, 0.83, 1.2]] as const) w.add(blue, side(at(box(l, 0.12, 0.1), [x, 0, z - 0.16], [0, -lean, 0]))); w.add(blue, side(at(box(0.9, 0.1, 0.1), [3, 0.21, 2.2], [0, -lean, 0])));
       for (const x of extra ? [1.3, 2.4, 3.5, 4.5] : [1.7, 3.2]) { const z = x * 0.85 + 0.6; w.add(dark, side(at(box(0.12, 0.42, 1.3), [x, -0.32, z]))).add(steel, side(at(cyl(0.18, 0.18, 2.5, 14), [x, -0.62, z], [HP, 0, 0]))).add(x > 3 ? gold : red, side(at(cone(0.18, 0.5, 14), [x, -0.62, z - 1.5], [-HP, 0, 0]))).add(red, side(at(box(0.62, 0.04, 0.4), [x, -0.62, z + 1.05]))).add(red, side(at(box(0.04, 0.62, 0.4), [x, -0.62, z + 1.05]))); }
       const g = w.build(); g.rotation.z = -s * 0.17; put(g, s * 4.7, 0, -0.5);
@@ -108,11 +116,13 @@ export class Perceptron {
     }
     // ---- rear stabilisers
     for (const s of [1, -1]) { const w = new Kit(), side = (g: THREE.BufferGeometry) => s > 0 ? g : flip(g), W = (m: THREE.Material, p: P2[], t: number) => w.add(m, side(flat(plate(p, t)))); W(black, [[0, -1.4], [3.6, 1], [3.7, 2], [0, 1.6]], 0.18); W(red, [[0.4, -1.3], [3.6, 0.85], [3.6, 1.35], [0.4, -0.7]], 0.25); W(red, [[3.2, 0.7], [4.5, 1.8], [4.6, 2.7], [3.2, 2]], 0.24); w.add(blue, side(at(box(0.8, 0.12, 0.08), [2.4, 0, -0.14], [0, -0.6, 0]))); const g = w.build(); g.rotation.z = s * 0.05; put(g, s * 3.42, 0.3, 5.2); this.tails.push(g); }
-    // ---- splayed fins carrying the crest
+    // ---- splayed fins: thin curved blades swept back to a point, with a blue strip down the trailing edge
+    const curve = (p: P2[], n: number) => new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "centripetal").getPoints(n).map(v => [v.x, v.z] as P2), ink = std(0x07080a, 0, 0.62, { envMapIntensity: 0.4 }), royal = std(0x1c2cc0, 0.2, 0.45, { emissive: 0x1a2cff, emissiveIntensity: 0.55 });
+    const LE = curve([[-0.3, 0.1], [1.56, 1], [3.26, 2.2], [4.39, 3.26], [5.2, 4.55], [5.68, 5.68], [5.92, 6.7]], 30), TE = curve([[5.92, 6.7], [5.22, 6.08], [3.58, 5.2], [2.05, 4.55], [0.97, 4.18], [-0.3, 4.05]], 20), OUT = curve([[5.2, 6.02], [3.58, 5.16], [2.05, 4.51], [0.99, 4.15]], 16), IN = curve([[1.02, 3.76], [2.37, 4.18], [3.98, 4.9], [5.16, 5.62]], 16);
     for (const s of [1, -1]) {
-      const w = new Kit(), side = (g: THREE.BufferGeometry) => s > 0 ? g : flip(g), W = (m: THREE.Material, p: P2[], t: number) => w.add(m, side(flat(plate(p, t)))); W(black, [[-0.3, -0.4], [4.9, 4.4], [5.2, 6.7], [4.2, 6.5], [-0.3, 4.6]], 0.2); W(red, [[-0.2, -0.65], [5, 4.2], [5, 4.85], [-0.2, 0.25]], 0.28); W(red, [[4.6, 3.95], [5.1, 4.4], [5.55, 7.3], [4.95, 6.9]], 0.3); W(coal, [[-0.3, 1], [0.8, 2], [0.8, 4.6], [-0.3, 4.4]], 0.32); w.add(blue, side(at(box(0.6, 0.3, 0.5), [4.35, 0, 6.4]))).add(blue, side(at(box(0.9, 0.34, 0.08), [1.3, 0, 1.25], [0, -0.75, 0])));
-      const g = w.build(); for (const face of [1, -1]) { const d = decal(3, 2.3, crest); d.scale.setScalar(0.95); const up = new THREE.Vector3(s, 0, 0), out = new THREE.Vector3(0, -face, 0), right = new THREE.Vector3().crossVectors(up, out); d.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, out)); d.position.set(s * 2.65, -face * 0.215, 4.25); g.add(d); }
-      g.rotation.z = s * 1.08; put(g, s * 1.95, 0.85, 0.7);
+      const w = new Kit(), side = (g: THREE.BufferGeometry) => s > 0 ? g : flip(g), line = (m: THREE.Material, p: P2[], t: number, h: number) => { for (let i = 0; i < p.length - 1; i++) { const [x, z] = p[i]!, [X, Z] = p[i + 1]!, l = Math.hypot(X - x, Z - z); w.add(m, side(at(box(l + t * 0.5, h, t), [(x + X) / 2, 0, (z + Z) / 2], [0, -Math.atan2(Z - z, X - x), 0]))); } };
+      w.add(ink, side(flat(plate([...LE, ...TE.slice(1)], 0.16)))).add(royal, side(flat(plate([...OUT, ...IN], 0.21)))); line(steel, LE, 0.33, 0.1); line(grey, TE, 0.31, 0.1); line(steel, [[3.3, 4.42], [3.18, 3.45], [1.3, 2.5]], 0.03, 0.33); w.add(coal, side(flat(plate([[-0.3, 0.3], [0.35, 0.75], [0.3, 4], [-0.3, 4.3]], 0.34))));
+      const g = w.build(); g.rotation.z = s * 1.08; put(g, s * 1.95, 0.85, 0.7);
     }
 
     // ---- engine deck: a broad, flat tail that carries the three engines side by side
@@ -153,7 +163,7 @@ export class Perceptron {
   animate(dt: number, p: Pose) {
     this.t += dt; this.power = damp(this.power, p.power, 5, dt); this.air = damp(this.air, p.brake ? 1 : 0, 7, dt); this.sx = damp(this.sx, p.roll, 12, dt); this.sy = damp(this.sy, p.pitch, 12, dt); this.heat = Math.max(0, this.heat - dt * 0.35);
     this.flaps.forEach((f, i) => { f.rotation.x = clamp(-this.sy * 0.35 + (i ? 1 : -1) * this.sx * 0.42 + this.air * 0.35, -0.6, 0.6); }); this.tails.forEach((c, i) => { c.rotation.x = -this.sy * 0.28 + (i ? 1 : -1) * this.sx * 0.12; }); this.brakes.forEach(b => { b.rotation.x = -this.air * 0.95; });
-    this.guns.forEach((g, i) => { this.recoil[i] = Math.max(0, this.recoil[i]! - dt * 14); g.position.z = -8.4 + this.recoil[i]! * 0.4; }); this.gunMat.emissiveIntensity = this.heat * this.heat * 1.6; this.fans.forEach((f, i) => { f.rotation.z += dt * (5 + this.power * 26) * (i ? -1 : 1); });
+    this.guns.forEach((g, i) => { this.recoil[i] = Math.max(0, this.recoil[i]! - dt * 14); g.position.z = -8.4 + this.recoil[i]! * 0.4; }); this.gunMat.emissiveIntensity = this.heat * this.heat * 1.6;
     this.legs.forEach((l, i) => { l.visible = p.gear > 0.02; l.rotation.x = (1 - p.gear) * (i ? -1.5 : 1.5); }); this.jetMat.uniforms.p!.value = this.power; this.jetMat.uniforms.t!.value = this.t;
     for (const { m, k } of this.flames) { const u = (m.material as THREE.ShaderMaterial).uniforms; m.visible = this.power > 0.02; m.scale.z = Math.max(0.01, (0.6 + this.power * 7.4) * k * (1 + Math.sin(this.t * 57 + k * 9) * 0.07)); u.p!.value = this.power; u.t!.value = this.t; }
   }

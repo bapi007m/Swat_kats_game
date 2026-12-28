@@ -13,9 +13,9 @@ export const SPEC: Record<JetKind, Spec> = {
 };
 /** Airlines. The first six fly at home, the next eight across the oceans, the last two carry freight. All are invented. */
 export const LINES: { name: string; c: number; font: string }[] = [
-  { name: "MERIDIAN", c: 0x0c4a8a, font: "800 92px" }, { name: "northwind", c: 0x0f8f86, font: "700 100px" }, { name: "Kestrel", c: 0xd9551e, font: "italic 800 104px" }, { name: "zephyr", c: 0x6a3fa8, font: "600 104px" }, { name: "SOLARA", c: 0xe0a018, font: "800 92px" }, { name: "Harbour Air", c: 0xb3202c, font: "700 92px" },
+  { name: "MEGA MAZE", c: 0x0c4a8a, font: "800 92px" }, { name: "northwind", c: 0x0f8f86, font: "700 100px" }, { name: "Kestrel", c: 0xd9551e, font: "italic 800 104px" }, { name: "zephyr", c: 0x6a3fa8, font: "600 104px" }, { name: "SOLARA", c: 0xe0a018, font: "800 92px" }, { name: "Harbour Air", c: 0xb3202c, font: "700 92px" },
   { name: "PACIFICA", c: 0x08627e, font: "600 92px" }, { name: "AURELIA", c: 0x9a7424, font: "500 96px" }, { name: "Trans Oceanic", c: 0x14284f, font: "700 84px" }, { name: "Jade Orient", c: 0x1d7a4a, font: "600 88px" }, { name: "NORDLYS", c: 0x233c8f, font: "800 92px" }, { name: "Sahara Royal", c: 0x7d1230, font: "italic 600 88px" }, { name: "LUMEN", c: 0xc2203a, font: "300 104px" }, { name: "Southern Star", c: 0x25418f, font: "700 84px" },
-  { name: "MERIDIAN CARGO", c: 0x0c4a8a, font: "800 70px" }, { name: "BOXWING", c: 0xc78a12, font: "900 92px" },
+  { name: "MEGA MAZE CARGO", c: 0x0c4a8a, font: "800 70px" }, { name: "BOXWING", c: 0xc78a12, font: "900 92px" },
 ];
 
 type C3 = [number, number, number];

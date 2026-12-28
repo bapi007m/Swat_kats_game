@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { V, clamp, rand, disposeScene, type Engine, type Input } from "../../v1/src/engine";
 import type { Sound } from "../../v1/src/audio"; import { NAMES, type Hud } from "../../v1/src/hud"; import { World, type Mood, type Terrain } from "../../v1/src/world";
 import { FX, Bolts, Ribbon, segDist, type Bolt } from "../../v1/src/fx"; import { stats, cleanGear } from "../../v1/src/gear";
-import { CAST, type Cast } from "./cast"; import type { Score } from "./score";
+import { Nova, type Prey } from "./nova"; import { CAST, type Cast } from "./cast"; import type { Score } from "./score";
 import { makeChime, makeChoir, makeDrummer, makeGnat, makeMoth, makePaperCrane } from "./craft";
 
 Object.assign(NAMES, CAST); // the radio in version 1 looks speakers up here
@@ -33,7 +33,7 @@ const SPEC: Record<Exclude<Sort, "part">, { name: string; hp: number; r: number;
   moth: { name: "MOTH RIDER", hp: 42, r: 6.5, pts: 220, sp: 58, turn: 1.7, dmg: 5, range: 330 }, crane: { name: "PAPER CRANE", hp: 16, r: 5.5, pts: 90, sp: 80, turn: 2, dmg: 4, range: 340 },
 };
 
-/** Everything the jet, bike, hovercraft and digger chapters have in common. */
+/** Everything the jet, bike, hovercraft and Diggertron chapters have in common. */
 export abstract class Stage {
   world: World; scene: THREE.Scene; fx: FX; bolts: Bolts; terrain?: Terrain; done: "" | "win" | "lose" = ""; score = 0; kills = 0; time = 0; shots = 0; hits = 0;
   pos = V(); fwd = V(0, 0, -1); speed = 0; yaw = 0; hp = 100; maxHp = 100; sh = 60; maxSh = 60; radius = 3.6; dodge = 0; protected inv = 0; protected regen = 0; protected endT = 0;
@@ -105,15 +105,26 @@ export abstract class Stage {
   protected onDown() {}
 
   // ---- weapons
+  /** The jet's one-shot missile mode. Only the Perceptron carries it. */
+  protected nova?: Nova;
+  protected arm() {
+    const E = this.c.engine; this.nova = new Nova({ scene: this.scene, fx: this.fx, input: this.c.input, audio: this.c.audio, hud: this.c.hud, pos: () => this.pos, aim: () => this.sight, carry: () => this.carry, eye: () => E.camera.position, solid: p => this.blocked(p), quake: (f, s) => { E.flash = Math.max(E.flash, f); E.shake = Math.max(E.shake, s); },
+      prey: range => { const L = this.alive().filter(f => !f.hidden && f.pos.distanceTo(this.pos) < range).map((f): Prey => ({ key: f, name: f.name, r: this.girth(f), p: f.pos, vel: f.vel, rank: f.quiet === 2 ? -0.5 : f.quiet ? -0.05 : 0, gone: () => f.dead, destroy: () => this.annihilate(f) })); return L.some(q => (q.rank ?? 0) > -0.5) ? L : [...L, ...this.landmarks(range)]; },
+      burst: p => { this.quake(p, "nova"); for (const f of this.alive()) if (f.pos.distanceTo(p) < 55 + f.r) this.damage(f, 110, f.pos, "hammer"); } });
+  }
+  /** Scenery worth a Nova Lance, offered when no enemy is about. */
+  protected landmarks(_range: number): Prey[] { return []; }
+  /** Gone in one hit, whatever armour, shield or strength is left. */
+  private annihilate(f: Foe) { if (f.dead) return; f.shield = false; f.bub?.removeFromParent(); f.hp = 0; this.c.hud.hitT = 0.3; this.kill(f); }
   launch(k: Mis, p: THREE.Vector3, d: THREE.Vector3, to: Foe | null, mine: boolean) { const m = MISSILES.find(x => x.id === k)!; this.missiles.push({ k, p: p.clone(), d: d.clone().normalize(), add: mine ? this.carry.length() : 0, sp: mine ? 170 + this.carry.length() : 90, turn: !mine ? 1.25 : k === "seeker" ? 4.4 : k === "hammer" ? 2.6 : k === "hush" ? 7 : 3, to, life: mine ? 4.5 : 7, mine, dead: false, tr: new Ribbon(this.scene, 26, k === "hammer" && mine ? 1.3 : 0.8, mine ? m.tint : new THREE.Color(4, 1, 0.6)) }); this.c.audio.play("missile", mine ? 0.8 : 0.5); }
   /** Best missile for whatever is in front, or null if the cannon will do. */
   advice(): Mis | null { const v = this.alive().filter(f => !f.hidden && f.pos.distanceTo(this.pos) < 900 && S.subVectors(f.pos, this.pos).normalize().dot(this.sight) > 0.75).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos)); if (!v.length) return null; const f = v[0]!; const pick: Mis = f.shield ? "hush" : f.armour ? "hammer" : v.filter(o => o.pos.distanceTo(f.pos) < 80 && o.r < 6).length >= 3 ? "hail" : "seeker"; return this.arms.includes(pick) ? pick : null; }
   protected weapons(dt: number, muzzle: (s: number) => THREE.Vector3, live: boolean, wide = 0.985) {
     const I = this.c.input, vis = this.alive().filter(f => !f.hidden), score = (f: Foe) => S.subVectors(f.pos, this.pos).normalize().dot(this.sight); this.gunT -= dt;
-    for (const m of MISSILES) if (this.ammo[m.id] < m.max && (this.rel[m.id] += dt) > m.reload) { this.rel[m.id] = 0; this.ammo[m.id]++; } if (!live) return false; let fired = false;
-    this.arms.forEach((a, i) => { if (I.hit("Digit" + (MISSILES.findIndex(m => m.id === a) + 1))) { this.sel = a; this.c.audio.play("ui"); } void i; }); if (I.hit("Tab")) { this.sel = this.arms[(this.arms.indexOf(this.sel) + 1) % this.arms.length]!; this.c.audio.play("ui"); } if (I.hit("KeyV")) { const a = this.advice(); if (a) { this.sel = a; this.c.audio.play("ui"); } }
+    for (const m of MISSILES) if (this.ammo[m.id] < m.max && (this.rel[m.id] += dt) > m.reload) { this.rel[m.id] = 0; this.ammo[m.id]++; } const lance = this.nova?.update(dt, live) ?? false; if (!live) return false; let fired = false;
+    this.arms.forEach((a, i) => { if (I.hit("Digit" + (MISSILES.findIndex(m => m.id === a) + 1))) { this.sel = a; this.c.audio.play("ui"); } void i; }); if (lance) { for (const f of vis) f.lock = 0; } else if (I.hit("Tab")) { this.sel = this.arms[(this.arms.indexOf(this.sel) + 1) % this.arms.length]!; this.c.audio.play("ui"); } if (I.hit("KeyV")) { const a = this.advice(); if (a) { this.sel = a; this.c.audio.play("ui"); } }
     if (this.gunT < 0 && (I.down("Space") || I.btn[0])) { this.gunT = 0.08; this.side *= -1; this.shots++; fired = true; const mz = muzzle(this.side); let aim = this.sight.clone(), best = wide; for (const f of vis) { const d = f.pos.distanceTo(mz); if (d > 720) continue; const q = score(f); if (q > best) { best = q; aim = f.pos.clone().addScaledVector(f.vel, d / 760).addScaledVector(this.carry, -d / 760).sub(mz).normalize(); } } this.bolts.fire(mz, aim.multiplyScalar(760).add(this.carry), BASE.gun, true, COL.cy, 0.7, 12, 1.1); this.c.audio.play("gun", 0.8); }
-    const locks: Foe[] = [], suits = (f: Foe) => this.sel === "hush" ? f.shield : this.sel === "hammer" ? f.armour && !f.shield : false, rank = (f: Foe) => score(f) + (suits(f) ? 1 : 0) + f.lock * 0.03; for (const f of [...vis].sort((a, b) => rank(b) - rank(a))) { // HUSH looks for shields and HAMMER for armour; a lock is not dropped for a passer-by
+    if (lance) return fired; const locks: Foe[] = [], suits = (f: Foe) => this.sel === "hush" ? f.shield : this.sel === "hammer" ? f.armour && !f.shield : false, rank = (f: Foe) => score(f) + (suits(f) ? 1 : 0) + f.lock * 0.03; for (const f of [...vis].sort((a, b) => rank(b) - rank(a))) { // HUSH looks for shields and HAMMER for armour; a lock is not dropped for a passer-by
       const on = score(f) > (wide < 0.95 ? 0.7 : 0.88) && f.pos.distanceTo(this.pos) < 900 && locks.length < (this.sel === "seeker" ? 4 : 1); if (on) { const was = f.lock; f.lock = Math.min(1, f.lock + dt * 2); locks.push(f); if (was < 1 && f.lock >= 1) this.c.audio.play("lock"); } else f.lock = 0; }
     if (I.hit("KeyF", "M2") && this.ammo[this.sel] > 0) { const t = locks.filter(f => f.lock >= 1), l: (Foe | null)[] = t.length ? t : [locks[0] ?? null]; for (const f of l) if (this.ammo[this.sel] > 0) { this.ammo[this.sel]--; this.rel[this.sel] = 0; this.side *= -1; const r = V().crossVectors(this.sight, UP).normalize(); this.launch(this.sel, muzzle(this.side).addScaledVector(r, this.side * 2), this.sight.clone().addScaledVector(r, this.side * 0.2), f, true); if (!f) this.missiles.at(-1)!.line = { o: this.pos.clone(), d: this.sight.clone() }; } } return fired;
   }
@@ -122,7 +133,7 @@ export abstract class Stage {
   /** One of our rounds passing from o to p: did it hit the scenery? A stage with breakable scenery says so here. */
   protected strike(_o: THREE.Vector3, _p: THREE.Vector3, _dmg: number) { return false; }
   /** One of our missiles going off. */
-  protected quake(_p: THREE.Vector3, _k: Mis | "pulse") {}
+  protected quake(_p: THREE.Vector3, _k: Mis | "pulse" | "nova") {}
   private burst(m: Missile) { this.quake(m.p, m.k);
     const near = (r: number) => this.alive().filter(f => f.pos.distanceTo(m.p) < r + f.r); if (m.k === "hail") { for (const f of near(62)) this.damage(f, 34, f.pos, "hail"); for (let i = 0; i < 9; i++) this.fx.explode(m.p.clone().add(V(rand(-42, 42), rand(-30, 30), rand(-42, 42))), 0.5, new THREE.Color(0.4, 1, 0.45)); } else if (m.k === "hush") { this.fx.ring(m.p, 90, COL.vio, 0.8, false, this.c.engine.camera); this.fx.ring(m.p, 70, COL.vio, 1.1, true); this.c.audio.play("pulse", 0.6); for (const f of near(85)) this.damage(f, 16, f.pos, "hush"); } this.fx.explode(m.p, m.k === "hammer" ? 1.3 : 0.6); this.c.audio.play("boom", 0.7 - m.p.distanceTo(this.pos) / 1200);
   }
@@ -136,7 +147,7 @@ export abstract class Stage {
       if (boom && !m.dead) { m.dead = true; m.mine ? this.burst(m) : this.fx.explode(m.p, 0.6); } if (m.dead) m.tr.remove();
     } this.missiles = this.missiles.filter(m => !m.dead); if (this.warn < 420 && this.hp > 0 && Math.floor(this.time * 6) !== Math.floor((this.time - dt) * 6)) this.c.audio.play("warn");
   }
-  protected blocked(p: THREE.Vector3) { return p.y < -4 || (!!this.terrain && p.y < 380 && this.terrain.height(p.x, p.z, 0) > p.y); }
+  protected blocked(p: THREE.Vector3) { return p.y < -4 || (!!this.terrain && p.y < 760 && this.terrain.height(p.x, p.z, 0) > p.y); }
   protected finishFrame(dt: number, focus: THREE.Vector3) { const E = this.c.engine; E.camera.updateMatrixWorld(); this.fx.update(dt, innerHeight * E.scale / (2 * Math.tan(E.camera.fov * Math.PI / 360))); this.world.update(dt, E.camera, focus); }
 
   // ---- HUD
@@ -150,7 +161,7 @@ export abstract class Stage {
     H.radar(g, 92, h - 100, 68, this.planYaw(), [...this.markers.filter(m => m.on).map(m => ({ ...this.plan(m.p), c: m.color })), ...this.foes.filter(f => !f.hidden && (!f.quiet || f.pos.distanceTo(this.pos) < 850)).map(f => ({ ...this.plan(f.pos), c: f.quiet ? "#c9a27a" : "#ff6a7a" }))], 900); H.vitals(g, w, h, rows); H.top(g, w, this.objective, this.score, this.combo); if (this.timer) H.text(g, this.timer, 36, 70, 18, "#ffcf9f"); if (this.bossName) H.boss(g, w, this.bossName, this.bossHp()); if (this.warn < 420 && this.time % 0.34 < 0.2) H.alert(g, w, h, "MISSILE INCOMING");
   }
   protected drawMissiles(g: CanvasRenderingContext2D, w: number, h: number) {
-    const H = this.c.hud, adv = this.advice(), L = MISSILES.filter(m => this.arms.includes(m.id)); L.forEach((m, i) => { const y = h - 44 - (L.length - 1 - i) * 36, on = this.sel === m.id; g.fillStyle = on ? "rgba(11,111,120,.82)" : "rgba(6,14,22,.6)"; g.fillRect(w - 236, y - 15, 212, 31); if (adv === m.id) { g.strokeStyle = m.color; g.lineWidth = 2; g.strokeRect(w - 236, y - 15, 212, 31); } H.text(g, m.key, w - 224, y, 15, "#b9c9cc"); H.text(g, m.name, w - 204, y, 17, on ? "#fff" : "#cfd8d8"); for (let k = 0; k < m.max; k++) { g.fillStyle = k < this.ammo[m.id] ? m.color : "rgba(255,255,255,.13)"; g.fillRect(w - 34 - (m.max - 1 - k) * 11, y - 7, 6, 14); } }); if (adv && adv !== this.sel) H.text(g, `Wrecker: try ${MISSILES.find(m => m.id === adv)!.name} (V)`, w - 24, h - 44 - L.length * 36, 16, "#ffcf9f", "right");
+    const H = this.c.hud, adv = this.advice(), L = MISSILES.filter(m => this.arms.includes(m.id)); L.forEach((m, i) => { const y = h - 44 - (L.length - 1 - i) * 36, on = this.sel === m.id && !this.nova?.on; g.fillStyle = on ? "rgba(11,111,120,.82)" : "rgba(6,14,22,.6)"; g.fillRect(w - 236, y - 15, 212, 31); if (adv === m.id) { g.strokeStyle = m.color; g.lineWidth = 2; g.strokeRect(w - 236, y - 15, 212, 31); } H.text(g, m.key, w - 224, y, 15, "#b9c9cc"); H.text(g, m.name, w - 204, y, 17, on ? "#fff" : "#cfd8d8"); for (let k = 0; k < m.max; k++) { g.fillStyle = k < this.ammo[m.id] ? m.color : "rgba(255,255,255,.13)"; g.fillRect(w - 34 - (m.max - 1 - k) * 11, y - 7, 6, 14); } }); this.nova?.draw(g, w, h, h - 44 - L.length * 36, (p, a, b) => this.project(p, a, b), d => this.metres(d)); if (adv && adv !== this.sel && !this.nova?.on) H.text(g, `Wrecker: try ${MISSILES.find(m => m.id === adv)!.name} (V)`, w - 24, h - 44 - (L.length + (this.nova ? 1 : 0)) * 36, 16, "#ffcf9f", "right");
   }
   abstract update(dt: number): void; abstract draw(g: CanvasRenderingContext2D, w: number, h: number): void;
   cheat() { const f = this.foes.find(f => !f.dead); if (f) { f.shield = false; this.kill(f); } }

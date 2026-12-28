@@ -3,9 +3,9 @@ import type { Shot } from "./cine"; import type { Theme } from "./score"; import
 export interface Chapter { id: string; name: string; ride: string; place: string; goal: string; music: Theme; par: number; play: { air: AirId } | { ride: RideId } | { dig: true }; before: Shot[]; after: Shot[] }
 const duo: Shot["cast"] = [["pim", -1.4, 5.5, 2.7], ["brannock", 1.3, 5.2, -2.7]], pier: Shot["cast"] = [["brannock", -1.1, -5, -2], ["ines", 0.9, -5.4, 1.9]], coven: Shot["cast"] = [["tallow", 0, 3.6, 0], ["thrum", -3.6, 0.6, -1.1], ["sedge", 3.7, 0.4, 1.1], ["pleat", 2.2, -3.3, 2.5]];
 export const CHAPTERS: Chapter[] = [
-  { id: "scrap", name: "Nobody's Scrap", ride: "Cyclotron motorcycle", place: "Port Meridian · morning", goal: "Ride across the city and salvage five parts for the jet.", music: "ride", par: 5000, play: { ride: "scrap" },
+  { id: "scrap", name: "Nobody's Scrap", ride: "Cyclotron motorcycle", place: "Mega Maze City · morning", goal: "Ride across the city and salvage five parts for the jet.", music: "ride", par: 5000, play: { ride: "scrap" },
     before: [
-      { set: "city", cam: [-900, 420, 2300], to: [-200, 300, 1500], look: [0, 60, 0], who: "narrator", text: "Port Meridian. Two million souls, one great harbour, and the kindest city on the whole of the coast.", music: "wonder" },
+      { set: "city", cam: [-900, 420, 2300], to: [-200, 300, 1500], look: [0, 60, 0], who: "narrator", text: "Mega Maze City. Two million souls, one great harbour, and the kindest city on the whole of the coast.", music: "wonder" },
       { set: "city", cam: [-1760, 170, 1180], to: [-1900, 120, 960], look: [-2500, 10, 250], who: "narrator", text: "Airships overhead and airliners by the hour. Bullet trains that never run late. Ships from every port there is." },
       { set: "city", cam: [2300, 160, 600], to: [2350, 110, 150], look: [1950, 10, -150], who: "narrator", text: "And out on the rocks, for two hundred years, one flame that was never allowed to go out." },
       { set: "storm", cam: [190, 14, 150], to: [150, 10, 130], look: [0, 40, 0], flash: true, who: "narrator", text: "Until the night it did.", music: "dread", dur: 5 },
@@ -53,11 +53,26 @@ export const CHAPTERS: Chapter[] = [
       { set: "pier", cam: [0, 3, 6], to: [0, 2.7, 3], look: [0, 1.9, -5], cast: [["brannock", -0.75, -5, -2.4], ["ines", 0.75, -5.2, 2.3]], who: "ines", text: "Bring that ridiculous ship home safe, Wrecker. I've grown used to looking up.", music: "love" },
       { set: "pier", cam: [2.6, 2.5, -8.2], look: [-0.75, 2.3, -5], fov: 28, who: "brannock", text: "There's a dance. Lantern Night. I don't dance. I thought perhaps we could not dance together." },
       { set: "pier", cam: [-2.4, 2.5, -8.4], look: [0.75, 2.2, -5.2], fov: 26, who: "ines", text: "I'll wear my good hat." } ] },
-  { id: "dig", name: "Under the Streets", ride: "Old Turnip digger", place: "Beneath Quay Street", goal: "Tunnel down, silence four resonators and free the metro train.", music: "deep", par: 6500, play: { dig: true },
+  { id: "volcano", name: "Volcanic Panic", ride: "Perceptron jet", place: "Emberwake Island · 19 km out to sea", goal: "Fly to the island, help its people, and stop Volcana before it reaches the city's nuclear plant.", music: "sky", par: 20000, play: { air: "volcano" },
+    before: [
+      { set: "island", cam: [-900, 420, -2500], to: [-620, 330, -2150], look: [130, 210, 700], who: "narrator", text: "Nineteen kilometres out to sea, past the last buoy on the harbour chart, there is an island with a fire in the middle of it.", music: "wonder" },
+      { set: "island", cam: [-425, 16, -95], to: [-440, 12, -70], look: [-520, -8, 50], who: "narrator", text: "Three peoples share Emberwake. The Tide folk fish, the Canopy folk fly, and the Cinder folk bake bread on warm stone." },
+      { set: "island", cam: [470, 80, -330], to: [430, 60, -290], look: [300, 14, -50], cue: "station", who: "provost", text: "And now they have a research station! Heat from below, power for a hundred years. We filled in every form there is." },
+      { set: "island", cam: [5.4, 2.7, -19.4], to: [4.4, 2.6, -18.4], look: [0.2, 2.3, -13], fov: 40, cast: [["orsa", -1.5, -12.6, -0.9], ["provost", 1.5, -13.2, 1.2], ["tikko", -3.2, -11.8, -0.5]], who: "orsa", text: "You forgot the one where you ask us. Provost, that stone is not in your way. It is a lid.", music: "dread" },
+      { set: "island", cam: [-1.6, 2.6, -18.2], look: [1.4, 2.6, -13.2], fov: 30, who: "provost", text: "Madam, it is a rock. The council voted on it. The drill starts at noon." },
+      { set: "island", cam: [0.4, 2.5, -16.6], look: [-3.2, 2.2, -11.8], fov: 28, who: "tikko", text: "Keeper Orsa, I can fly to the city by noon. There are two people there with a very strange jet." },
+      { set: "yard", cam: [5, 3, 13], to: [3.8, 2.8, 11.6], look: [0, 1.9, 5], build: [1, 1], cast: [...duo, ["tikko", -3.7, 5.2, 2.5]], who: "brannock", text: "Nineteen kilometres? She'll do that before the kettle boils. Get your goggles, Talon.", music: "home" } ],
+    after: [
+      { set: "island", cam: [110, 74, -300], to: [150, 84, -280], look: [300, 44, -50], cue: "home", who: "narrator", text: "It took forty barges to bring Volcana home. They sat him down where he could see the water, and the birds moved in by Tuesday.", music: "wonder" },
+      { set: "island", cam: [-1.6, 2.6, -18.2], look: [1.4, 2.6, -13.2], fov: 32, cast: [["orsa", -1.5, -12.6, -0.9], ["provost", 1.5, -13.2, 1.2], ["pim", -4, -12, -0.7], ["brannock", 4.2, -12.4, 0.8]], who: "provost", text: "We mended the stone and took the station away. I have also brought a form. It only says sorry. In triplicate." },
+      { set: "island", cam: [2.2, 2.6, -17.6], look: [-1.5, 2.4, -12.6], fov: 30, who: "orsa", text: "Next time, ask first. We will say no. Then we will give you bread, and you will go home happy." },
+      { set: "island", cam: [-1.2, 2.5, -17], look: [-4, 2.2, -12], fov: 30, who: "pim", text: "He wasn't wicked, was he? Somebody woke him up, and he was hungry." },
+      { set: "lair", cam: [-5.4, 2.6, -3.4], to: [-4.9, 2.5, -2.6], look: [-3.6, 2.1, 0.6], fov: 30, cast: coven, who: "thrum", text: "One cracked stone, and a whole mountain answered. Hm. I wonder what the city is standing on.", music: "dread" } ] },
+  { id: "dig", name: "Under the Streets", ride: "Diggertron", place: "Beneath Quay Street", goal: "Tunnel down, silence four resonators and free the metro train.", music: "deep", par: 6500, play: { dig: true },
     before: [
       { set: "citynight", cam: [120, 40, 420], to: [80, 24, 300], look: [45, 30, 45], who: "narrator", text: "It began as a hum in the teacups. By midnight, the streets themselves were singing.", music: "dread" },
       { set: "lair", cam: [-5.6, 2.5, -3], to: [-4.8, 2.4, -2.2], look: [-3.6, 2.2, 0.6], fov: 28, cast: coven, who: "thrum", text: "Every city stands on a note. Find it, play it back, and down it all comes. Quietly." },
-      { set: "yard", cam: [5, 3, 13], to: [3.8, 2.8, 11.6], look: [0, 1.9, 5], cast: duo, who: "brannock", text: "I might have built something else. Don't laugh. It's a boiler with teeth.", music: "home" } ],
+      { set: "yard", cam: [5, 3, 13], to: [3.8, 2.8, 11.6], look: [0, 1.9, 5], cast: duo, who: "brannock", text: "I might have built something else. Jet armour, jet turbines, and a plasma drill where the nose should be. Meet the Diggertron.", music: "home" } ],
     after: [
       { set: "yard", cam: [-4, 3, 13], to: [-2.6, 2.8, 11], look: [0, 1.9, 5], cast: [["pim", -1.4, 5.5, 2.7], ["brannock", 1.3, 5.2, -2.7], ["pleat", 0, 7, 3.1]], who: "pleat", text: "The resonators were only cracking the wax cellar open. He's coming up. He's bringing all his yesterdays with him.", music: "dread" } ] },
   { id: "candle", name: "The Candlemaker", ride: "Perceptron jet", place: "The city, and other times", goal: "Fly through Tallow's candle doors and defeat the Wax Griffin.", music: "sky", par: 9000, play: { air: "candle" },
@@ -71,7 +86,7 @@ export const CHAPTERS: Chapter[] = [
       { set: "yard", cam: [2.6, 2.8, 1.8], look: [-1.3, 2.1, 5.5], fov: 26, cast: duo, who: "pim", text: "He saw us. He looked right up and he saw us.", music: "home" } ] },
   { id: "longdark", name: "The Long Dark", ride: "Perceptron jet", place: "Above Beacon Tower · midnight", goal: "Bring down the Great Candle and carry the flame home.", music: "sky", par: 14000, play: { air: "longdark" },
     before: [
-      { set: "citynight", cam: [500, 330, 900], to: [380, 380, 700], look: [45, 480, 45], cue: "candle", who: "narrator", text: "On Lantern Night, at midnight exactly, every lamp in Port Meridian bent toward the tallest tower. And went out.", music: "dread" },
+      { set: "citynight", cam: [500, 330, 900], to: [380, 380, 700], look: [45, 480, 45], cue: "candle", who: "narrator", text: "On Lantern Night, at midnight exactly, every lamp in Mega Maze City bent toward the tallest tower. And went out.", music: "dread" },
       { set: "pier", cam: [-2.4, 2.5, -8.4], look: [0.75, 2.2, -5.2], fov: 28, cast: [["ines", 0.75, -5.2, 0.7]], who: "ines", text: "This is Harbourmaster Calloway to all ships. Stay where you are. Light a match, a lantern, anything. Someone is coming. I promise you someone is coming." },
       { set: "yard", cam: [9, 3, 6], to: [5, 2.8, 8], look: [2, 2.6, -4], build: [1, 1], cast: [["pim", 1.2, 2.6, 0.2], ["brannock", 3.4, 2.8, -0.2]], who: "brannock", text: "I had a clean collar on and everything.", music: "home" },
       { set: "yard", cam: [0.4, 2.7, -1.6], look: [1.2, 2.1, 2.6], fov: 30, build: [1, 1], who: "pim", text: "Then let's be quick about it. Follow my light." } ],

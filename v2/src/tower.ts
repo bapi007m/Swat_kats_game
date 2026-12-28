@@ -37,7 +37,7 @@ export function makeDeck(world: World) {
 }
 
 interface Friend { who: Cast; name: string; a: Actor; x: number; z: number; yaw: number; lines: [Cast, string][]; i: number; path?: [number, number][]; leg: number; wait: number }
-const TUNES: [Theme, string][] = [["home", "Kettle on the Hob"], ["love", "Slow Dance on the Pier"], ["wonder", "Morning over Meridian"], ["marsh", "Frogs in Formation"], ["ride", "Nine Hundred Rooftops"]];
+const TUNES: [Theme, string][] = [["home", "Kettle on the Hob"], ["love", "Slow Dance on the Pier"], ["wonder", "Morning over the Maze"], ["marsh", "Frogs in Formation"], ["ride", "Nine Hundred Rooftops"]];
 /** Walk about in the Watch Tower with Wrecker and the crew who keep it. */
 export class Tower extends Stage {
   private room: ReturnType<typeof makeDeck>; private me = makeActor("pim"); private mate = makeActor("brannock"); private mp = V(-6, 0, 30); private myaw = 0; private cam = 0; private camP = V(-13, 4, 37); private gait = 0; private mgait = 0; private friends: Friend[] = []; private seat = false; private scope = 0; private turn = 0; private tune = 0; private near: { t: string; run: () => void } | null = null; private hall = false;

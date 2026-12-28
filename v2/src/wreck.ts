@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { V, clamp, rand } from "../../v1/src/engine"; import { segDist, type FX } from "../../v1/src/fx"; import type { World } from "../../v1/src/world"; import type { Solid } from "./airport";
+import { V, clamp, rand } from "../../v1/src/engine"; import { segDist, type FX } from "../../v1/src/fx"; import type { World } from "../../v1/src/world"; import type { Solid } from "./airport"; import type { Prey } from "./nova";
 
 /** Something solid. `safe` can never be broken; `own` belongs to a ship or plane, which takes the damage instead. */
 export interface Box extends Solid { safe?: boolean; own?: Mover }
@@ -44,6 +44,13 @@ export class Wreck {
     if (!this.crew) return; for (const m of [...this.movers]) { const b = m.box(); if (b && Math.hypot(p.x - clamp(p.x, b.x0, b.x1), p.y - clamp(p.y, Math.min(b.y0, b.h), Math.max(b.y0, b.h)), p.z - clamp(p.z, b.z0, b.z1)) < r) this.harm(m, dmg, p); }
     if (p.y < r + 3) for (const s of this.small) if (!s.dead && s.p.distanceTo(p) < r) this.wipe(s);
     const done = new Set<Lot>(); for (const b of this.site.within(p.x, p.z, r)) { const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); if (b.h < 3 || (b.own && this.movers.includes(b.own)) || p.y - r > b.h || Math.hypot(p.x - cx, p.z - cz) > r) continue; const q = V(cx, Math.min(p.y, b.h - 0.5), cz), l = b.own || b.safe ? null : this.lot(b, q); if (l && done.has(l)) continue; if (l) done.add(l); this.hit(b, q, p, dmg, 10); } if (p.y < r + 6) this.fell(p, r * 0.7);
+  }
+  /** What a jet at o, looking along d, could lock on to: anything that moves, and the building in its sights. */
+  prey(o: THREE.Vector3, d: THREE.Vector3, range: number): Prey[] {
+    const L: Prey[] = []; if (!this.crew) return L;
+    for (const m of this.movers) { const b = m.dead ? null : m.box(); if (!b) continue; const p = V((b.x0 + b.x1) / 2, (b.y0 + b.h) / 2, (b.z0 + b.z1) / 2); if (p.distanceTo(o) < range) L.push({ key: m, name: m.name, r: 8, get p() { const q = m.box(); return q ? p.set((q.x0 + q.x1) / 2, (q.y0 + q.h) / 2, (q.z0 + q.z1) / 2) : p; }, rank: 0.02, gone: () => m.dead, destroy: () => { if (!m.dead) this.harm(m, 1e9, p); } }); }
+    const p = o.clone(); for (let s = 20; s < range; s += 7) { p.copy(o).addScaledVector(d, s); if (p.y < 0) break; const b = this.at(p); if (!b) continue; if (b.own || b.safe || this.guards.some(g => over(g, b) > 0)) break; const wide = b.x1 - b.x0 > LONG || b.z1 - b.z0 > LONG, q = wide ? p.clone() : V((b.x0 + b.x1) / 2, clamp(p.y, 4, b.h * 0.7), (b.z0 + b.z1) / 2); L.push({ key: b, name: "BUILDING", r: wide ? 6 : Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, p: q, rank: 0.01, gone: () => b.x0 > 1e6, destroy: from => this.hit(b, q, from, 1e9, 14) }); break; }
+    return L;
   }
   private at(p: THREE.Vector3) { let best: Box | null = null; for (const b of this.site.within(p.x, p.z, 0)) if (b.h >= 3 && p.x >= b.x0 && p.x <= b.x1 && p.z >= b.z0 && p.z <= b.z1 && p.y <= b.h && p.y >= b.y0 && (!best || b.own || b.h < best.h)) best = b; return best; }
   private harm(m: Mover, n: number, p: THREE.Vector3) { m.hp -= n; if (m.hp > 0) { if (Math.random() < 0.3) this.burn(p, 0.6, 4); return; } const first = !m.dead; m.kill(); this.crew!.play("bigboom", 1.1 - p.distanceTo(this.crew!.eye()) / 1600); if (first) this.crew!.news("mover", m.name); }

@@ -4,20 +4,21 @@ import { V, clamp } from "../../v1/src/engine";
 import type { World, Terrain } from "../../v1/src/world";
 import { Kit, box, cyl, cone, glow, loft, makeMercy, sph, std, tor } from "../../v1/src/models";
 import { makeCargoShip, makeTrainCar } from "./craft";
-import { Wreck, breakable, type Box, type Small } from "./wreck"; import { Airport, FIELD, TOWN, airside, paved } from "./airport"; import { HALF, Hangar, Home, LIP, MOUTH, TOP, X } from "./base";
+import { Wreck, breakable, type Box, type Small } from "./wreck"; import type { Isle } from "./island"; import { Airport, FIELD, TOWN, airside, paved } from "./airport"; import { HALF, Hangar, Home, LIP, MOUTH, TOP, X } from "./base";
 
-/** Port Meridian. The layout is seeded, so it is the same city every time you visit. */
+/** Mega Maze City. The layout is seeded, so it is the same city every time you visit. */
 export const PITCH = 90, SHORE = 2100, CORE = 810;
 /** What is under the jet: the surface height, why she cannot land there (empty if she can), and how high to stay until she can. */
 export interface Spot { y: number; why: string; gap: number; sea: boolean }
 type Kind = "city" | "park" | "forest" | "golf" | "paved" | "sand";
 export interface Place { name: string; p: THREE.Vector3 }
-export const PLACES: Record<"airport" | "station" | "stadium" | "port" | "golf" | "park" | "cove" | "forest" | "skerry" | "beacon", Place> = {
-  airport: { name: "Meridian International", p: V(-1862, 0, 120) }, station: { name: "Grand Meridian Station", p: V(0, 0, -810) },
+export const PLACES: Record<"airport" | "station" | "stadium" | "port" | "golf" | "park" | "cove" | "forest" | "skerry" | "beacon" | "plant", Place> = {
+  airport: { name: "Mega Maze International", p: V(-1862, 0, 120) }, station: { name: "Grand Mega Maze Station", p: V(0, 0, -810) },
   stadium: { name: "Tideway Stadium", p: V(720, 0, 1170) }, port: { name: "The Sea Port", p: V(1800, 0, -90) },
   golf: { name: "Larkmoor Golf Links", p: V(-450, 0, 1350) }, park: { name: "Lantern Park", p: V(-270, 0, 270) },
   cove: { name: "Breakers' Cove", p: V(1350, 0, 1350) }, forest: { name: "The Greenwold", p: V(0, 0, -1530) },
   skerry: { name: "Skerry Light", p: V(2650, 0, -1150) }, beacon: { name: "Beacon Tower", p: V(45, 0, 45) },
+  plant: { name: "Mega Maze Nuclear Plant", p: V(1290, 0, -1180) },
 };
 export function seeded(s: number) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
@@ -35,6 +36,7 @@ function district(x: number, z: number): Kind {
 }
 
 export class Metro implements Terrain {
+  /** An island out at sea, when there is one to visit. */ isle?: Isle;
   private cells = new Map<string, Box[]>(); private uTime: { value: number }; places = PLACES; pads: THREE.Vector3[] = []; private wood = new Map<string, { x: number; y: number; z: number; s: number }[]>();
   private cars: (Small & { x: number; z: number; ax: 0 | 1; dir: number; sp: number })[] = []; /** Everything that can be shot to pieces. */ wreck: Wreck; private unlit = false;
   constructor(private world: World, opts: { clear?: number } = {}) {
@@ -74,7 +76,7 @@ export class Metro implements Terrain {
     }
     // Clearings, wide enough to land in, among the forest and park trees. Trees are taken away afterwards so the rest of the seeded city stays put.
     for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) { const x = (i + 0.5) * PITCH, z = (j + 0.5) * PITCH, k = district(x, z); if (!(k === "park" && (i + j) % 2) && !(k === "forest" && Math.abs(i * 7 + j * 3) % 5 === 0)) continue; for (let t = trees.length - 1; t >= 0; t--) { const q = trees[t]!; if (!q.y && Math.hypot(q.x - x, q.z - z) < 21 + q.s * 0.3) trees.splice(t, 1); } }
-    for (let t = trees.length - 1; t >= 0; t--) if (paved(trees[t]!.x - 8, trees[t]!.z) || paved(trees[t]!.x, trees[t]!.z)) trees.splice(t, 1); for (const q of Airport.grove()) trees.push({ ...q, y: 0, pine: false });
+    for (let t = trees.length - 1; t >= 0; t--) if (paved(trees[t]!.x - 8, trees[t]!.z) || paved(trees[t]!.x, trees[t]!.z)) trees.splice(t, 1); for (const q of Airport.grove()) trees.push({ ...q, y: 0, pine: false }); for (let t = trees.length - 1; t >= 0; t--) if (Math.abs(trees[t]!.x - PLACES.plant.p.x) < 172 && Math.abs(trees[t]!.z - PLACES.plant.p.z) < 152) trees.splice(t, 1);
     for (const t of trees) { const c = Math.floor(t.x / PITCH) + "," + Math.floor(t.z / PITCH); (this.wood.get(c) ?? this.wood.set(c, []).get(c)!).push(t); }
     // ---- landmarks
     const steel = std(0x8b98a3, 0.7, 0.35), white = std(0xe9edf0, 0.2, 0.4), dark = std(0x27303a, 0.6, 0.5), glass = std(0x1d4c66, 0.8, 0.12, { emissive: 0x2f8fb0, emissiveIntensity: 0.12 + night * 0.35 }), copper = std(0xc27644, 0.85, 0.3), red = std(0xc2432f, 0.3, 0.5), turf = std(0x2f8f3c, 0, 0.95), warm = glow(0xffc983, 0.7 + night), cool = glow(0x6fe9f7, 0.7 + night), k = new Kit();
@@ -94,10 +96,10 @@ export class Metro implements Terrain {
       for (let i = 0; i < 4; i++) { const s = makeCargoShip(i); s.position.set(x + 400, -4, z - 315 + i * 210); s.rotation.y = Math.PI / 2; world.scene.add(s); const hold: Box = { x0: x + 310, x1: x + 490, z0: s.position.z - 13, z1: s.position.z + 13, y0: -5, h: 24 }, ship = this.wreck.body(s, "CARGO SHIP", 260, "sea", () => { hold.x0 = hold.x1 = 1e7; }); hold.own = ship; this.add(hold); world.onTick(() => { if (!ship.dead) s.position.y = -4 + Math.sin(this.uTime.value * 0.7 + i) * 0.4; }); }
       const far = makeCargoShip(7); world.scene.add(far); const ship = this.wreck.body(far, "CARGO SHIP", 260, "sea"); world.onTick(() => { if (ship.dead) return; const t = this.uTime.value * 0.006; far.position.set(Math.cos(t) * 4700, -4, Math.sin(t) * 4700); far.rotation.y = -t + Math.PI; });
     }
-    { // Grand Meridian Station and the elevated bullet-train loop
+    { // Grand Mega Maze Station and the elevated bullet-train loop
       const { x, z } = PLACES.station.p, C = CORE, Q = 130, pts: THREE.Vector3[] = []; for (const [cx, cz, a0] of [[C - Q, C - Q, 0], [-C + Q, C - Q, 1], [-C + Q, -C + Q, 2], [C - Q, -C + Q, 3]] as const) for (let i = 0; i <= 8; i++) { const a = (a0 + i / 8) * Math.PI / 2; pts.push(V(cx + Math.cos(a) * Q, 17, cz + Math.sin(a) * Q)); }
       const loop = new THREE.CatmullRomCurve3(pts, true, "centripetal"), len = loop.getLength(), M = 220, B: THREE.BufferGeometry[] = []; for (let i = 0; i < M; i++) { const a = loop.getPointAt(i / M), b = loop.getPointAt((i + 1) / M % 1), g = box(7, 1.6, a.distanceTo(b) + 0.8); g.rotateY(Math.atan2(b.x - a.x, b.z - a.z)); g.translate((a.x + b.x) / 2, 15.4, (a.z + b.z) / 2); B.push(g); if (i % 3 === 0) { k.add(white, cyl(1.1, 1.6, 15, 10), [a.x, 7.5, a.z]); solid(a.x, a.z, 2.6, 2.6, 15); } } k.add(white, mergeGeometries(B)!);
-      for (let t = 0; t < 3; t++) { const cars = Array.from({ length: 7 }, (_, i) => { const c = makeTrainCar(i === 0 ? 1 : i === 6 ? -1 : 0, t); world.scene.add(c); return c; }), hulls = cars.map((c, i) => this.wreck.body(c, "MERIDIAN EXPRESS", 55, "rail", () => { this.wreck.after(0.13, () => { const n = hulls[i + 1]; if (n && !n.dead) n.kill(); }); })); world.onTick(() => { const s = this.uTime.value * 74 / len + t / 3; cars.forEach((c, i) => { if (hulls[i]!.dead) return; const u = ((s - i * 25.4 / len) % 1 + 1) % 1, p = loop.getPointAt(u), d = loop.getTangentAt(u); c.position.copy(p); c.rotation.y = Math.atan2(-d.x, -d.z); if (this.wreck.razed.length && this.wreck.gap(p)) hulls[i]!.kill(); }); }); }
+      for (let t = 0; t < 3; t++) { const cars = Array.from({ length: 7 }, (_, i) => { const c = makeTrainCar(i === 0 ? 1 : i === 6 ? -1 : 0, t); world.scene.add(c); return c; }), hulls = cars.map((c, i) => this.wreck.body(c, "MEGA MAZE EXPRESS", 55, "rail", () => { this.wreck.after(0.13, () => { const n = hulls[i + 1]; if (n && !n.dead) n.kill(); }); })); world.onTick(() => { const s = this.uTime.value * 74 / len + t / 3; cars.forEach((c, i) => { if (hulls[i]!.dead) return; const u = ((s - i * 25.4 / len) % 1 + 1) % 1, p = loop.getPointAt(u), d = loop.getTangentAt(u); c.position.copy(p); c.rotation.y = Math.atan2(-d.x, -d.z); if (this.wreck.razed.length && this.wreck.gap(p)) hulls[i]!.kill(); }); }); }
       for (let i = -3; i <= 3; i++) k.add(i % 2 ? glass : white, new THREE.TorusGeometry(36, 2.2, 8, 30, Math.PI), [x + i * 22, 2, z], [0, Math.PI / 2, 0], [1, 1, 5]); k.add(copper, box(8, 46, 8), [x, 23, z + 45]).add(warm, new THREE.CircleGeometry(3.4, 24), [x, 40, z + 49.1]); solid(x, z + 45, 8, 8, 50); for (const s of [-1, 1]) solid(x, z + s * 34, 150, 5, 24);
     }
     { // golf flags, park bandstand, metro entrances
@@ -109,6 +111,13 @@ export class Metro implements Terrain {
       k.add(red, box(3, 40, 3), [x - 34, 20, z - 60]).add(red, box(3, 40, 3), [x + 34, 20, z - 60]).add(red, box(76, 4, 5), [x, 41, z - 60]).add(warm, box(5, 1, 2), [x, 38.5, z - 60]); solid(x - 34, z - 60, 4, 4, 42); solid(x + 34, z - 60, 4, 4, 42); for (let i = 0; i < 16; i++) { const X = x + rr(-190, 190), Z = z + rr(-170, 20); if (Math.hypot(X - x, Z - z + 20) < 50) continue; k.add(pick([rust, rust2, steel, copper]), sph(rr(4, 9), 7, 4), [X, 0, Z], [0, rr(0, 6), 0], [1.5, 0.7, 1]); solid(X, Z, 11, 9, 6); }
     }
     { const s = makeSkerry(); s.obj.position.copy(PLACES.skerry.p); breakable(s.obj); s.beam.traverse(q => { q.userData.raze = undefined; }); world.scene.add(s.obj); this.add({ x0: 2610, x1: 2690, z0: -1190, z1: -1110, y0: -5, h: 14 }); this.add({ x0: 2643, x1: 2657, z0: -1157, z1: -1143, y0: 0, h: 74 }); this.beam = s.beam; this.lamp = s.lamp; world.onTick(dt => { s.beam.rotation.y += dt * 0.7; }); this.light(night > 0.5); }
+    { // the nuclear power plant, in a clearing of the eastern woods
+      const { x, z } = PLACES.plant.p, pad = std(0x8d9296, 0.05, 0.9), pale = std(0xa3a9a8, 0.05, 0.9, { side: THREE.DoubleSide }), shellW = std(0xaab2b6, 0.1, 0.75), sun = std(0xf2c230, 0.2, 0.5), hot = glow(0x7dffd0, 1.6 + night), shell = new THREE.LatheGeometry([[46, 0], [40, 18], [33, 44], [29, 72], [29.5, 92], [32, 106], [30.5, 106], [27.5, 74]].map(([a, b]) => new THREE.Vector2(a, b)), 40);
+      k.add(pad, box(320, 0.5, 280), [x, 0.05, z]).add(sun, box(300, 0.2, 1.2), [x, 0.4, z + 128]).add(sun, box(300, 0.2, 1.2), [x, 0.4, z - 128]); for (const [a, b] of [[-88, -66], [18, -66]] as const) { k.add(pale, shell, [x + a, 0, z + b]).add(red, tor(31.6, 1, 48), [x + a, 105, z + b], [Math.PI / 2, 0, 0]).add(red, tor(29.4, 0.8, 48), [x + a, 84, z + b], [Math.PI / 2, 0, 0]); solid(x + a, z + b, 78, 78, 30); solid(x + a, z + b, 56, 56, 106); world.onTick((dt, cam) => { const fx = this.wreck.crew?.fx; if (fx && dt && Math.random() < dt * 5 && cam.position.distanceTo(PLACES.plant.p) < 3200) fx.smoke.emit(V(x + a, 104, z + b), 5 + Math.random() * 5, 14 + Math.random() * 6, Math.random() * 6 - 3, 5 + Math.random() * 3, 30, 90, 0.92, 0.94, 0.96, 0.28, 0.1); }); }
+      for (const a of [-70, 30]) { const X = x + a, Z = z + 56; k.add(shellW, cyl(25, 25, 32, 36), [X, 16, Z]).add(shellW, new THREE.SphereGeometry(25, 32, 12, 0, 6.2832, 0, Math.PI / 2), [X, 32, Z]).add(hot, tor(25.3, 0.7, 48), [X, 30, Z], [Math.PI / 2, 0, 0]).add(hot, tor(25.3, 0.5, 48), [X, 8, Z], [Math.PI / 2, 0, 0]).add(sun, cyl(8, 8, 0.6, 28), [X, 19, Z + 25], [Math.PI / 2, 0, 0]).add(dark, cyl(1.5, 1.5, 0.9, 16), [X, 19, Z + 25.1], [Math.PI / 2, 0, 0]); for (let i = 0; i < 3; i++) k.add(dark, new THREE.RingGeometry(2.4, 6.6, 12, 1, i * 2.0944 + 0.52, 1.0472), [X, 19, Z + 25.5]); solid(X, Z, 46, 46, 34); solid(X, Z, 30, 30, 55); }
+      k.add(shellW, box(56, 24, 150), [x + 118, 12, z]).add(glass, box(56.6, 5, 144), [x + 118, 17, z]).add(steel, box(100, 4, 6), [x + 40, 14, z + 20]); solid(x + 118, z, 56, 150, 24); for (let i = 0; i < 3; i++) { k.add(white, cyl(2, 2.8, 74, 16), [x + 104 + i * 14, 37, z - 98]).add(red, cyl(2.2, 2.3, 6, 16), [x + 104 + i * 14, 68, z - 98]); solid(x + 104 + i * 14, z - 98, 5, 5, 74); }
+      this.wreck.guards.push({ x0: x - 165, x1: x + 165, z0: z - 145, z1: z + 145, y0: 0, h: 120 }); // nobody shoots at a reactor
+    }
     world.scene.add(breakable(k.build()));
     // ---- buildings
     const mat = this.facade(night), M4 = new THREE.Matrix4(), D = new THREE.Object3D(), put = (g: THREE.BufferGeometry, list: typeof blocks) => { const aD = new Float32Array(list.length * 4); list.forEach((b, i) => { aD[i * 4 + 2] = b.x; aD[i * 4 + 3] = b.z; }); g.setAttribute("aD", new THREE.InstancedBufferAttribute(aD, 4)); const m = new THREE.InstancedMesh(g, mat, list.length); list.forEach((b, i) => { D.position.set(b.x, b.y, b.z); D.rotation.y = b.a; D.scale.set(b.w, b.h, b.d); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; world.scene.add(breakable(m)); };
@@ -179,10 +188,10 @@ export class Metro implements Terrain {
   private add(b: Box) { for (let i = Math.floor((b.x0 - 6) / PITCH); i <= Math.floor((b.x1 + 6) / PITCH); i++) for (let j = Math.floor((b.z0 - 6) / PITCH); j <= Math.floor((b.z1 + 6) / PITCH); j++) { const k = i + "," + j; (this.cells.get(k) ?? this.cells.set(k, []).get(k)!).push(b); } }
   private near(x: number, z: number): Box[] { const b = this.cells.get(Math.floor(x / PITCH) + "," + Math.floor(z / PITCH)) ?? []; if (x > FIELD.x1 + 400) return b; const m = this.airport.live.filter(o => x > o.x0 - 30 && x < o.x1 + 30 && z > o.z0 - 30 && z < o.z1 + 30); return m.length ? b.concat(m) : b; }
   /** Is there land here, not sea? */
-  dry(x: number, z: number, m = 0) { return Math.hypot(x, z) < SHORE + m || paved(x, z); }
+  dry(x: number, z: number, m = 0) { return Math.hypot(x, z) < SHORE + m || paved(x, z) || (!!this.isle?.over(x, z) && this.isle.ground(x, z) > -3.5); }
   /** Behind the airport fence, where only aircraft may go. */
   secure(x: number, z: number) { return airside(x, z); }
-  height(x: number, z: number, m = 5) { let h = 0; for (const b of this.near(x, z)) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m) h = Math.max(h, b.h); return h; }
+  height(x: number, z: number, m = 5) { if (this.isle?.over(x, z)) return Math.max(0, this.isle.ground(x, z, m)); let h = 0; for (const b of this.near(x, z)) if (x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m) h = Math.max(h, b.h); return h; }
   /** Every solid whose cell touches a square of half-width m. */
   private around(x: number, z: number, m: number) { const s = new Set<Box>(); const e = m ? [-m, 0, m] : [0]; for (const a of e) for (const b of e) for (const o of this.near(x + a, z + b)) s.add(o); return s; }
   /** Trees knocked down no longer get in the way. */
@@ -196,6 +205,7 @@ export class Metro implements Terrain {
   private top(x: number, z: number, from: number) { let h = 0, flat = true, inside = false; for (const b of this.near(x, z)) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) { if (b.h > from) { if (b.y0 < from) inside = true; } else if (b.h > h) { h = b.h; flat = !!b.flat; } } return { h, flat, inside }; }
   /** Can the Perceptron stand here? All three wheels need level ground, and nothing may touch her wings. */
   spot(x: number, z: number, yaw: number, from: number): Spot {
+    if (this.isle?.over(x, z)) { const I = this.isle, c = Math.cos(yaw), s = Math.sin(yaw), g = I.ground(x, z, 9), h = [[0, -6.4], [3.4, 1.2], [-3.4, 1.2]].map(([a, b]) => I.ground(x + a! * c + b! * s, z - a! * s + b! * c, 0)), y = Math.max(g, ...h); return y < -3 ? { y: -4, why: "Open water: hold C to go under", gap: 0, sea: true } : { y: Math.max(y, -2), why: Math.max(...h) - Math.min(...h) > 2.4 ? "Too steep to stand here" : I.home(x, z) ? "People live here: find a clearing" : I.wooded(x, z) ? "Trees in the way" : "", gap: 9, sea: false }; }
     const deck = this.hangar.deck(x, z, from); if (deck < -0.3) return { y: deck, why: "", gap: 0, sea: false };
     const c = Math.cos(yaw), s = Math.sin(yaw), W = [[0, -6.4], [3.4, 1.2], [-3.4, 1.2]].map(([a, b]) => this.top(x + a! * c + b! * s, z - a! * s + b! * c, from)), mid = this.top(x, z, from), y = Math.max(mid.h, ...W.map(w => w.h)), R = Math.hypot(x, z), no = (why: string, gap: number, sea = false): Spot => ({ y: sea ? -4 : y, why, gap, sea });
     if (y < 0.1 && R > SHORE - 8 && !paved(x, z)) return no("Open water: hold C to go under", 0, true);
@@ -211,7 +221,7 @@ export class Metro implements Terrain {
   find(x: number, z: number, yaw: number, from: number, reach = 110): THREE.Vector3 | null { for (let r = 0; r <= reach; r += 5) for (let i = 0, n = r ? Math.ceil(r * 0.9) : 1; i < n; i++) { const a = i / n * 6.283, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r, q = this.spot(X, Z, yaw, from); if (!q.why) return V(X, q.y, Z); } return null; }
   /** Push a circle out of anything solid between two heights. */
   shove(p: THREE.Vector3, r: number, lo: number, hi: number) { let hit = false; for (const b of this.around(p.x, p.z, r)) { if (b.h < lo || b.y0 > hi) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue; hit = true; if (d > 0.001) { p.x = cx + dx / d * r; p.z = cz + dz / d * r; continue; } const o = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], i = o.indexOf(Math.min(...o)); if (i === 0) p.x = b.x0 - r; else if (i === 1) p.x = b.x1 + r; else if (i === 2) p.z = b.z0 - r; else p.z = b.z1 + r; } return hit; }
-  where(x: number, z: number, y: number) { if (y < -0.5) return "The hidden runway"; if (Math.hypot(x - MOUTH.x - 40, z - MOUTH.z) < 160) return "The junkyard. Home"; if (y > 5) return `Rooftop, ${Math.round(y)} m up`; if (y > 1) return "The Sea Port quay"; if (Math.hypot(x - PLACES.stadium.p.x, z - PLACES.stadium.p.z) < 100) return "Tideway Stadium"; if (paved(x, z)) return Math.abs(z + 1000) < 32 ? "Runway 27R, Meridian International" : Math.abs(z - 1260) < 32 ? "Runway 27L, Meridian International" : "Meridian International"; const k = district((Math.floor(x / PITCH) + 0.5) * PITCH, (Math.floor(z / PITCH) + 0.5) * PITCH); return k === "paved" ? (x < 0 ? "Meridian International" : z > 1000 ? "Breakers' Cove" : "The Sea Port") : { city: "City square", park: "Lantern Park", forest: "The Greenwold clearing", golf: "Larkmoor Golf Links", sand: "The beach" }[k]; }
+  where(x: number, z: number, y: number) { if (this.isle?.over(x, z)) return "Emberwake Island"; if (Math.abs(x - PLACES.plant.p.x) < 165 && Math.abs(z - PLACES.plant.p.z) < 145) return PLACES.plant.name; if (y < -0.5) return "The hidden runway"; if (Math.hypot(x - MOUTH.x - 40, z - MOUTH.z) < 160) return "The junkyard. Home"; if (y > 5) return `Rooftop, ${Math.round(y)} m up`; if (y > 1) return "The Sea Port quay"; if (Math.hypot(x - PLACES.stadium.p.x, z - PLACES.stadium.p.z) < 100) return "Tideway Stadium"; if (paved(x, z)) return Math.abs(z + 1000) < 32 ? "Runway 27R, Mega Maze International" : Math.abs(z - 1260) < 32 ? "Runway 27L, Mega Maze International" : "Mega Maze International"; const k = district((Math.floor(x / PITCH) + 0.5) * PITCH, (Math.floor(z / PITCH) + 0.5) * PITCH); return k === "paved" ? (x < 0 ? "Mega Maze International" : z > 1000 ? "Breakers' Cove" : "The Sea Port") : { city: "City square", park: "Lantern Park", forest: "The Greenwold clearing", golf: "Larkmoor Golf Links", sand: "The beach" }[k]; }
   collide(p: THREE.Vector3, r: number): THREE.Vector3 | null {
     for (const b of this.near(p.x, p.z)) {
       if (p.y - r > b.h || p.y + r < b.y0) continue; const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue;

@@ -1,8 +1,6 @@
 import * as THREE from "three";
 import { Kit, box, cone, cyl, glow, loft, makeHero, mir, plate, sph, std, tor } from "../../v1/src/models";
 
-import type { Machine } from "./machines"; export type { Machine };
-
 const HP = Math.PI / 2;
 // ---------------------------------------------------------------- city traffic
 export function makeAirliner(i = 0) {
@@ -29,15 +27,6 @@ export function makeFerry(lit = true, power = 2.4) {
 /** Talon's canvas mail glider, long before the jet. */
 export function makeGlider() {
   const c = std(0xe8d3a2, 0, 0.85), w = std(0x6d4526, 0.1, 0.7), r = std(0xb4481c, 0.1, 0.6), k = new Kit(); k.add(c, loft([[-4.5, 0.3, 0.3, 0], [-2.5, 0.7, 0.7, 0], [2, 0.5, 0.6, 0.1], [5.5, 0.12, 0.2, 0.3]])).pair(c, plate([[0.4, -2], [9, -1], [9.6, 0.2], [0.4, 0.6]], 0.12), [0, 0.9, 0], [0, 0, 0.08]).pair(w, cyl(0.05, 0.05, 1.6, 6), [2.4, 0.3, -0.7], [0, 0, -0.9]).add(r, plate([[0, 4.4], [2.2, 5.4], [2.2, 6.4], [0, 6]], 0.1), [0, 0.2, 0], [0, 0, HP]).pair(r, plate([[0, 4.4], [2.6, 5.4], [2.6, 6.2], [0, 6]], 0.1), [0, 0.35, 0]).add(w, cyl(0.12, 0.12, 0.6), [0, 0, -4.7], [HP, 0, 0]); const h = makeHero("pim").head; h.removeFromParent(); h.scale.setScalar(0.7); h.position.set(0, 0.55, -1.2); const o = k.build(); o.add(h); return o;
-}
-
-// ---------------------------------------------------------------- the crew's machines
-const paintSet = () => ({ teal: std(0x0d6d78, 0.55, 0.3), ivory: std(0xe9e3d3, 0.3, 0.4), cop: std(0xc8703a, 0.9, 0.28), dark: std(0x1a2026, 0.7, 0.45), steel: std(0x8f9ba0, 0.9, 0.3), rub: std(0x14161a, 0, 0.9), cy: glow(0x5cf0ff, 2), am: glow(0xffb060, 2.4) });
-/** Old Turnip: a ring-toothed digger. Faces +x, for the side-on tunnels. */
-export function makeDigger(): Machine {
-  const m = paintSet(), obj = new THREE.Group(), body = new THREE.Group(), spin: THREE.Object3D[] = []; obj.add(body); const k = new Kit(), R: [number, number, number] = [0, HP, 0];
-  k.add(m.cop, loft([[-2.2, 1.5, 1.4, 0, 4], [0.4, 1.6, 1.5, 0, 4], [2.4, 1.1, 1.1, 0, 4]]), [0, 0, 0], R).add(m.teal, loft([[-0.8, 1, 0.5, 1.4, 3], [0.9, 0.9, 0.6, 1.4, 3], [1.5, 0.4, 0.3, 1.3, 3]]), [0, 0, 0], R).add(m.am, box(0.1, 0.5, 1.4), [0.98, 1.5, 0]).add(m.dark, cyl(0.2, 0.26, 1.1), [-1.7, 1.8, 0.5]).pair(m.ivory, box(3.4, 0.2, 0.1), [0, 0.3, 1.66]); for (const s of [-1, 1]) { k.add(m.rub, box(4.2, 0.9, 0.7), [-0.2, -1.35, s * 1.35]); for (let i = 0; i < 4; i++) k.add(m.steel, cyl(0.38, 0.38, 0.75), [-1.7 + i, -1.35, s * 1.36], [HP, 0, 0]); k.add(m.am, sph(0.24), [2, 0.9, s * 0.9]); } body.add(k.build());
-  const d = new Kit().add(m.steel, cone(1.65, 2.6, 24), [1.3, 0, 0], [0, 0, -HP]).add(m.dark, cyl(1.7, 1.7, 0.4, 24), [-0.1, 0, 0], [0, 0, HP]); for (let r = 0; r < 4; r++) for (let i = 0; i < 9 - r * 2; i++) { const a = i / (9 - r * 2) * 6.283 + r * 0.5, q = 1.5 - r * 0.38; d.add(m.cop, cone(0.2, 0.6, 6), [0.3 + r * 0.6, Math.sin(a) * q, Math.cos(a) * q], [0, 0, -HP]); } const o = d.build(); o.position.x = 2.3; body.add(o); spin.push(o); return { obj, body, spin, muzzle: new THREE.Vector3(5, 0, 0), riders: [] };
 }
 
 // ---------------------------------------------------------------- enemies

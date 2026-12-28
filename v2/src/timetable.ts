@@ -1,6 +1,6 @@
 import type { JetKind } from "./airliners"; import { SPEC } from "./airliners";
 
-/** Where everything is at Meridian International. Runways run east to west; piers of gates lie between them. */
+/** Where everything is at Mega Maze International. Runways run east to west; piers of gates lie between them. */
 export const RN = -1000, RS = 1260, R0 = -4000, R1 = -1910, RW = 30, ENTRY = -1950, OUT_X = -3190, IN_X = -3280;
 export interface Pier { z: number; wide: boolean; home: boolean }
 export const PIERS: Pier[] = [{ z: -640, wide: false, home: true }, { z: -407, wide: false, home: true }, { z: -64, wide: true, home: false }, { z: 319, wide: true, home: false }, { z: 662, wide: false, home: true }, { z: 895, wide: false, home: true }];

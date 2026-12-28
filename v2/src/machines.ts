@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { Kit, box, cyl, glow, loft, makeHero, plate, sph, std, tor } from "../../v1/src/models";
-import { armour, at, crest, decal, flat, flip, hull, lathe } from "./perceptron";
+import { Kit, box, cone, cyl, glow, loft, makeHero, plate, sph, std, tor } from "../../v1/src/models";
+import { armour, at, crest, decal, flat, flip, hull, lathe, plume } from "./perceptron";
 
 /** The Perceptron's smaller sisters: same armour, same gold-ringed turbines, same crest. */
-export interface Machine { obj: THREE.Group; body: THREE.Group; spin: THREE.Object3D[]; muzzle: THREE.Vector3; riders: THREE.Object3D[]; /** Swivelling gun pods, right then left. */ guns?: THREE.Object3D[]; /** Front and rear axle: [z, radius]. */ axle?: { f: [number, number]; r: [number, number] } }
+export interface Machine { obj: THREE.Group; body: THREE.Group; spin: THREE.Object3D[]; muzzle: THREE.Vector3; riders: THREE.Object3D[]; /** Swivelling gun pods, right then left. */ guns?: THREE.Object3D[]; /** Exhaust flames. */ flames?: THREE.Mesh[]; /** Front and rear axle: [z, radius]. */ axle?: { f: [number, number]; r: [number, number] } }
 type P2 = [number, number]; type P3 = [number, number, number];
 const HP = Math.PI / 2, W = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 export const paints = () => ({ black: armour(0x1b1d23), coal: armour(0x33363d, 0.3, 0.52), grey: armour(0x747982, 0.35, 0.48), red: armour(0xc40d18, 0.08, 0.42), gold: armour(0xf2aa00, 0.2, 0.4), dark: std(0x0b0d10, 0.6, 0.55), steel: std(0x9aa1ab, 0.95, 0.28), rubber: std(0x131417, 0, 0.88), blade: std(0x3d6fa8, 0.8, 0.35, { emissive: 0x0b4fd0, emissiveIntensity: 0.9 }), core: glow(0x7cc8ff, 3), blue: glow(0x2a92ff, 2.4), soft: glow(0x0f55ff, 1.5) });
@@ -82,4 +82,28 @@ export function makeHover(): Machine {
   const fr = new Kit(); for (const [z, w, h] of [[-3.7, 0.52, 0.52], [-1.72, 0.84, 1.42], [0.25, 0.68, 1.16]] as const) fr.add(p.black, loft([[z - 0.07, w + 0.03, h + 0.03, 1.98], [z + 0.07, w + 0.03, h + 0.03, 1.98]], 32)); body.add(fr.build()); const pane = new THREE.Mesh(loft([[-4.5, 0.05, 0.04, 1.74], [-3.7, 0.52, 0.52, 1.95], [-2.6, 0.8, 1.22, 1.98], [-1.7, 0.84, 1.42, 1.98], [-0.6, 0.8, 1.4, 1.98], [0.3, 0.66, 1.12, 1.98], [1.3, 0.2, 0.3, 2.08]], 36), glass()); flank(body, () => name("HOVERTRON", 3, 0.56), 3.24, 0.5, -0.4, 0, 0.095);
   const R = [rider(p, "pim", { seat: [0, 2.12, -2.2], lean: 0, knee: [0.26, 2.26, -2.7], foot: [0.26, 2.12, -3.05], hand: [0.24, 2.42, -2.85], s: 0.52 }), rider(p, "brannock", { seat: [0, 2.16, -0.55], lean: 0, knee: [0.3, 2.28, -1.05], foot: [0.3, 2.14, -1.4], hand: [0.26, 2.46, -1.2], s: 0.5 })]; R.forEach(r => body.add(r)); body.add(pane);
   return { obj, body, spin, muzzle: W(1.35, 1.42, -4.6), riders: R };
+}
+
+/** Diggertron: the Perceptron's armour, turbines and crest on tracks, behind a plasma drill. Built facing -z, then turned to face +x for the side-on tunnels. */
+export function makeDiggertron(): Machine {
+  const p = paints(), obj = new THREE.Group(), body = new THREE.Group(), ship = new THREE.Group(), spin: THREE.Object3D[] = [], flames: THREE.Mesh[] = [], k = new Kit(); obj.add(body); body.add(ship); ship.rotation.y = -HP;
+  hull(k, [[-2.5, 1.3, 1.05, 0.1, -1], [-1.5, 1.66, 1.35, 0.14, -1.15], [0.6, 1.76, 1.5, 0.16, -1.2], [2.4, 1.6, 1.36, 0.14, -1.1], [3.5, 1.1, 0.95, 0.1, -0.7]], (i, j) => j === 0 ? p.coal : j === 1 ? (i % 2 ? p.black : p.red) : j === 2 ? (i === 1 ? p.red : p.black) : j === 3 ? p.black : p.grey);
+  both(k, p.blue, at(box(0.05, 0.1, 2.6), [1.78, 0.2, -0.3])); both(k, p.gold, at(box(0.5, 0.06, 0.14), [0.95, 1.36, 1.1], [0, 0.35, -0.5])); both(k, p.gold, at(box(0.5, 0.06, 0.14), [0.95, 1.36, 1.5], [0, 0.35, -0.5])); for (let i = 0; i < 5; i++) k.add(p.grey, box(0.8, 0.06, 0.12), [0, 1.52, 1 + i * 0.28], [0.5, 0, 0]);
+  // armoured tracks with gold hubs and a running light
+  for (const s of [1, -1]) { const x = s * 1.62; k.add(p.rubber, box(0.72, 0.98, 3.9), [x, -1.42, 0.35]); for (const z of [-1.6, 2.3]) k.add(p.rubber, cyl(0.49, 0.49, 0.72, 22), [x, -1.42, z], [0, 0, HP]); for (let i = 0; i < 15; i++) k.add(p.dark, box(0.78, 1.08, 0.1), [x, -1.42, -1.55 + i * 0.27]); for (let i = 0; i < 5; i++) k.add(p.steel, cyl(0.32, 0.32, 0.86, 18), [x, -1.5, -1.55 + i * 0.95], [0, 0, HP]).add(p.gold, cyl(0.14, 0.14, 0.92, 14), [x, -1.5, -1.55 + i * 0.95], [0, 0, HP]); k.add(p.red, flat(box(0.84, 0.16, 4.5)), [x, -0.88, 0.35]).add(p.black, box(0.5, 0.52, 3.5), [s * 1.72, -0.56, 0.4]).add(p.blue, box(0.06, 0.06, 4), [x + s * 0.42, -0.98, 0.35]); }
+  flank(ship, () => name("DIGGERTRON", 3, 0.46), 1.985, -0.56, 0.4);
+  // gold-ringed side turbines
+  for (const s of [1, -1]) { const x = s * 1.95, y = 0.72, z = 1.5; k.add(p.black, flat(lathe([[0.72, -0.4], [0.78, 0.1], [0.74, 1.1], [0.52, 1.9]], 18)), [x, y, z]).add(p.red, flat(lathe([[0.8, 0.5], [0.77, 0.95]], 18)), [x, y, z]).add(p.gold, lathe([[0.6, -0.3], [0.62, -0.52], [0.7, -0.64], [0.79, -0.58], [0.83, -0.4], [0.8, -0.2]], 40), [x, y, z]).add(p.soft, new THREE.CircleGeometry(0.6, 28).rotateY(Math.PI), [x, y, z]).add(p.core, new THREE.CircleGeometry(0.4, 24), [x, y, z + 1.86]).add(p.blue, box(0.05, 0.1, 0.9), [x + s * 0.77, y, z + 0.2]); const f = new THREE.Group(), q = fan(p, 0.58, 12), hub = new THREE.Group(); f.add(q); q.rotation.y = -HP; hub.add(f); hub.rotation.y = HP; hub.position.set(x, y, z - 0.25); ship.add(hub); spin.push(f);
+    for (const c of [false, true]) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.02, c ? 0.26 : 0.5, 1, 22, 8, true).rotateX(HP).translate(0, 0, 0.5), plume(c)); m.position.set(x, y, z + 1.86); ship.add(m); flames.push(m); }
+    // plasma cannon on the shoulder, and headlamps
+    k.add(p.coal, flat(box(0.5, 0.5, 1.5)), [s * 1.25, 1.5, -0.7]).add(p.steel, cyl(0.12, 0.15, 1.9, 14), [s * 1.25, 1.52, -2.1], [HP, 0, 0]).add(p.dark, cyl(0.2, 0.2, 0.45, 14), [s * 1.25, 1.52, -2.9], [HP, 0, 0]).add(p.gold, tor(0.17, 0.04, 20), [s * 1.25, 1.52, -2.3]).add(p.core, cyl(0.1, 0.1, 0.04, 14), [s * 1.25, 1.52, -3.14], [HP, 0, 0]).add(p.blue, box(0.04, 0.08, 1), [s * 1.52, 1.52, -0.7]).add(p.core, box(0.36, 0.14, 0.08), [s * 0.95, 0.72, -2.32], [0, -s * 0.3, 0]); }
+  // sensor mast
+  k.add(p.steel, cyl(0.05, 0.08, 0.9, 10), [0, 1.95, 2.5]).add(p.coal, sph(0.24), [0, 2.45, 2.5]).add(p.blue, tor(0.27, 0.035, 24), [0, 2.45, 2.5], [HP, 0, 0]); ship.add(k.build());
+  for (const s of [1, -1]) { const f = fin(p, s, 0.46); f.position.set(s * 0.6, 1.25, 1.9); f.rotation.z = s * 1.15; ship.add(f); }
+  // two seats under blue glass
+  const riders: THREE.Object3D[] = []; for (const [w, z] of [["pim", -1.05], ["brannock", 0.05]] as const) { const h = makeHero(w).head; h.removeFromParent(); h.scale.setScalar(0.5); h.position.set(0, 1.5, z); ship.add(h); riders.push(h); } const fr = new Kit(); for (const [z, w, h] of [[-0.5, 0.74, 1.02], [0.7, 0.6, 0.72]] as const) fr.add(p.black, loft([[z - 0.06, w + 0.03, h + 0.03, 1.34], [z + 0.06, w + 0.03, h + 0.03, 1.34]], 32)); ship.add(fr.build(), new THREE.Mesh(loft([[-2, 0.1, 0.05, 1.12], [-1.5, 0.56, 0.6, 1.26], [-0.7, 0.74, 1, 1.32], [0.1, 0.72, 0.98, 1.36], [0.8, 0.54, 0.66, 1.38], [1.4, 0.14, 0.12, 1.44]], 32), glass()));
+  // the drill: stepped steel, gold cutters on a spiral and burning blue seams
+  const d = new Kit(), inner = new THREE.Group(), drill = new THREE.Group(); d.add(p.red, lathe([[1.62, -0.2], [1.8, -0.05], [1.78, 0.3], [1.5, 0.5]], 40)).add(p.gold, tor(1.72, 0.07, 44), [0, 0, 0.34]); for (let i = 0; i < 5; i++) { const r = 1.62 - i * 0.32, z = -0.2 - i * 0.62; d.add(i % 2 ? p.coal : p.steel, flat(lathe([[r - 0.32, z - 0.58], [r - 0.26, z - 0.56], [r, z]], 14))).add(p.blue, tor(r - 0.27, 0.045, 36), [0, 0, z - 0.58]); }
+  for (let i = 0; i < 40; i++) { const u = i / 40, a = u * 6.283 * 3.2, r = 1.62 * (1 - u) + 0.06; for (const o of [0, Math.PI]) d.add(p.gold, cone(0.15 * (1.2 - u * 0.6), 0.5 * (1.15 - u * 0.5), 6), [Math.cos(a + o) * r, Math.sin(a + o) * r, -0.35 - u * 2.9], [-HP, 0, 0]); } d.add(p.core, cone(0.2, 0.7, 14), [0, 0, -3.5], [-HP, 0, 0]);
+  inner.add(d.build()); inner.rotation.y = -HP; drill.add(inner); drill.position.x = 2.7; body.add(drill); spin.push(drill); return { obj, body, spin, muzzle: W(3.2, 1.52, 0), riders, flames };
 }
